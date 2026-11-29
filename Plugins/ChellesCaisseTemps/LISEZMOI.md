@@ -19,6 +19,7 @@ Ajouté le 29/11/2026 pour Rachid (idée « temps passé récompensé »).
 | Rare (violette) | 25 % | 100 à 150 pièces, +120 XP, vie au max, munitions |
 | Légendaire (dorée) | 5 %, et **toujours la 4e** (2 h de jeu) | 250 à 350 pièces, +300 XP, vie au max, beaucoup de munitions |
 
+Les caisses rares et légendaires donnent aussi **un meuble pour l'appartement** (plugin ChellesAppartement, ligne `Meuble.Des`).
 Les pièces sont doublées le week-end (comme les autres pièces de ChellesCommerces).
 Tout se règle dans `CaisseTemps.txt` (Bloc-notes, pas besoin de recompiler).
 

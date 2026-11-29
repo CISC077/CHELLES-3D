@@ -16,6 +16,8 @@ Caisse.Distance=2,5
 Caisse.Suivre=80
 # Afficher le compteur « CAISSE DANS 12:34 » à droite, sous les pièces (Oui / Non)
 Afficher=Oui
+# Un MEUBLE pour l'appartement (plugin ChellesAppartement) dans les caisses : Commune (toutes), Rare (rares et légendaires), Legendaire, ou Non
+Meuble.Des=Rare
 
 # ---------------------------------------------------------------------------
 # RARETÉ : chances (en %) à chaque caisse. Le reste = caisse commune.

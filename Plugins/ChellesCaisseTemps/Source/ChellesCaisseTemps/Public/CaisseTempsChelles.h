@@ -190,6 +190,7 @@ private:
 	bool Absent(APlayerController* PC, float Maintenant);
 	void DonnerPiecesLocales(int32 Quantite);
 	void DonnerXPLocale(int32 Quantite);
+	bool DonnerMeubleLocal();
 	void Charger();
 	void Sauver();
 	FString NomSauvegarde() const;

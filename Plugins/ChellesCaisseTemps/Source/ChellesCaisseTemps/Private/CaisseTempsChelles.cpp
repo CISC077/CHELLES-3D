@@ -600,7 +600,12 @@ void ACaisseTempsChelles::RecompenseLocale(uint8 Rarete, int32 Pieces, int32 XP,
 	bCaisseVue = false;
 	DonnerPiecesLocales(Pieces);
 	DonnerXPLocale(XP);
-	Annoncer(FString::Printf(TEXT("%s OUVERTE !"), NomCaisse(Rarete)), Texte, CouleurCaisse(Rarete));
+	FString Tout = Texte;
+	if (Rarete >= Reglages.MeubleDes && DonnerMeubleLocal())
+	{
+		Tout += TEXT("    + UN MEUBLE POUR TON APPARTEMENT");
+	}
+	Annoncer(FString::Printf(TEXT("%s OUVERTE !"), NomCaisse(Rarete)), Tout, CouleurCaisse(Rarete));
 	Sauver();
 }
 
@@ -667,6 +672,28 @@ void ACaisseTempsChelles::DonnerXPLocale(int32 Quantite)
 		return;
 	}
 	UE_LOG(LogTemp, Log, TEXT("[CaisseTemps] +%d XP : plugin ChellesPouvoirs absent, XP non comptee."), Quantite);
+}
+
+bool ACaisseTempsChelles::DonnerMeubleLocal()
+{
+	// meubles tenus par le plugin ChellesAppartement sur la machine du joueur : on passe par sa commande
+	IConsoleObject* Objet = IConsoleManager::Get().FindConsoleObject(TEXT("Chelles.Appartement"));
+	IConsoleCommand* Cmd = Objet ? Objet->AsCommand() : nullptr;
+	if (!Cmd)
+	{
+		return false; // plugin ChellesAppartement absent
+	}
+	TArray<FString> Arguments;
+	Arguments.Add(TEXT("Meuble"));
+	Arguments.Add(TEXT("Hasard"));
+	Arguments.Add(TEXT("CAISSE"));
+	Arguments.Add(TEXT("DU"));
+	Arguments.Add(TEXT("TEMPS"));
+	Arguments.Add(TEXT("DE"));
+	Arguments.Add(TEXT("JEU"));
+	FOutputDeviceNull Rien;
+	Cmd->Execute(Arguments, GetWorld(), Rien);
+	return true;
 }
 
 ACaisseTemps* ACaisseTempsChelles::MaCaisse() const

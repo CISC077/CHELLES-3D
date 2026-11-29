@@ -79,6 +79,13 @@ namespace ChellesCaisseTemps
 			else if (Est(TEXT("Chance.Legendaire"))) R.ChanceLegendaire = FMath::Clamp(I, 0, 100);
 			else if (Est(TEXT("Legendaire.ToutesLes"))) R.LegendaireToutesLes = FMath::Clamp(I, 0, 1000);
 			else if (Est(TEXT("Afficher"))) R.bAfficher = CaisseEstOui(Valeur);
+			else if (Est(TEXT("Meuble.Des")))
+			{
+				if (Valeur.StartsWith(TEXT("Comm"), ESearchCase::IgnoreCase)) R.MeubleDes = Commune;
+				else if (Valeur.StartsWith(TEXT("Rare"), ESearchCase::IgnoreCase)) R.MeubleDes = Rare;
+				else if (Valeur.StartsWith(TEXT("L"), ESearchCase::IgnoreCase)) R.MeubleDes = Legendaire;
+				else R.MeubleDes = 255; // Non / Jamais
+			}
 			else if (Est(TEXT("Modele.Caisse"))) R.ModeleCaisse = Valeur;
 			else if (Est(TEXT("Modele.Ouverte"))) R.ModeleOuvert = Valeur;
 			else if (Est(TEXT("Son.Arrivee"))) R.SonArrivee = Valeur;

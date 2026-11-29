@@ -42,6 +42,8 @@ namespace ChellesCaisseTemps
 		int32 LegendaireToutesLes = 4;
 		FLotCaisse Lots[NombreRaretes];
 		bool bAfficher = true;
+		/** Rarete minimum qui offre aussi un meuble pour l'appartement (ChellesAppartement). 255 = jamais. */
+		uint8 MeubleDes = 1;
 		FString ModeleCaisse = TEXT("/Game/Low_Poly_Viking_World/Models/Props/Treasure_Chest/SM_Treasure_Chest_01_A.SM_Treasure_Chest_01_A");
 		FString ModeleOuvert = TEXT("/Game/Low_Poly_Viking_World/Models/Props/Currency/SM_Coin_Treasure_Chest_01.SM_Coin_Treasure_Chest_01");
 		FString SonArrivee = TEXT("/Game/Sounds/InterfaceAudio/Mono/UI_CountdownFinish_Cue.UI_CountdownFinish_Cue");
