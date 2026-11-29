@@ -1,5 +1,6 @@
 // CHELLES 3D - Les meubles de l'appartement (29/11/2026) : catalogue Meubles.txt, modeles faits par le code,
 // achat avec les PIECES (plugin ChellesCommerces, lu par son nom), meubles gagnes, pose / rangement sur le plan.
+#include "AppartementMeubles.h"
 #include "AppartementChelles.h"
 #include "AppartementPiece.h"
 
@@ -920,8 +921,8 @@ bool AAppartementJoueur::PlaceLibre(FName Id, float X, float Y, float Yaw, int32
 				return Non(TEXT("Pas sur une dalle lumineuse"));
 			}
 		}
-		const FBox2D Arrivee(FVector2D(ArriveeX - 110.f, ArriveeY - 110.f), FVector2D(ArriveeX + 110.f, ArriveeY + 110.f));
-		if (Chevauche(B, Arrivee, 0.f))
+		const FBox2D ZoneEntree(FVector2D(ArriveeX - 110.f, ArriveeY - 110.f), FVector2D(ArriveeX + 110.f, ArriveeY + 110.f));
+		if (Chevauche(B, ZoneEntree, 0.f))
 		{
 			return Non(TEXT("Pas devant la porte d'entrée"));
 		}
