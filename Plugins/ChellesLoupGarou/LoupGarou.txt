@@ -1,0 +1,92 @@
+# ============================================================
+#  LE LOUP-GAROU DE CHELLES 3D  (plugin ChellesLoupGarou)
+#  Modifiez une valeur avec le Bloc-notes, enregistrez, puis relancez le jeu.
+#  (ou console touche ² : Chelles.LoupGarouInfo Relire). Pas besoin de recompiler.
+#  Les lignes qui commencent par # sont des commentaires.
+# ============================================================
+
+# Oui = le loup-garou existe, Non = jamais de loup-garou
+Actif=Oui
+
+# ---------------- QUAND ----------------
+# Il sort a HeureDebut et rentre a HeureFin (heure du jeu : celle du ciel ChellesMeteo,
+# sinon l'heure de Paris). 22 = 22 h 00, 22:30 marche aussi.
+HeureDebut=22
+HeureFin=6
+
+# Pleine lune : Auto = la vraie lune du calendrier, Oui = tous les soirs, Non = jamais
+PleineLune=Auto
+# Nombre de jours avant/apres la pleine lune qui comptent comme "pleine lune"
+JoursAutourPleineLune=1
+
+# ---------------- COMBIEN / OU ----------------
+# Loups-garous en meme temps (peu = serveur VPS tranquille)
+NombreLoups=1
+NombreLoupsPleineLune=2
+# Il apparait dans une foret ou un abri sombre entre ces distances d'un joueur
+DistanceApparitionMinMetres=60
+DistanceApparitionMaxMetres=180
+# Plus loin que ca de tous les joueurs pendant 20 s : il disparait (un autre viendra plus pres)
+DistanceDisparitionMetres=350
+# Apres une fuite ou une mort : pas de nouveau loup-garou avant X secondes
+ReapparitionSecondes=180
+# Mots reconnus dans les noms des arbres (foret = au moins ArbresPourForet arbres dans 12 m)
+MotsForet=tree,arbre,pine,sapin,oak,chene,birch,bouleau,forest,foret,spruce,maple,beech,conifer,trunk,tronc
+ArbresPourForet=4
+# Mots reconnus dans les noms des abris sombres
+MotsAbri=abri,shelter,shed,cabane,tunnel,garage,hangar,bus_stop,busstop,abribus,ruin,barn,grange,grotte,underpass
+
+# ---------------- TAILLE / VITESSE ----------------
+TailleCm=215
+# x1.15 les soirs de pleine lune
+TaillePleineLune=1.15
+VitesseMarche=170
+# Le joueur court a environ 600
+VitesseCourse=640
+VitesseCoursePleineLune=780
+VitesseFuite=900
+# Oui = animations gardees sur place (si le loup "recule" a chaque pas, essayez Non)
+AnimationsSurPlace=Oui
+
+# ---------------- LE REGARD ----------------
+# Le regarder plus de X secondes = il te poursuit
+SecondesRegard=3
+SecondesRegardPleineLune=1.5
+# Au-dela de cette distance, le regarder ne compte pas
+DistanceVueMetres=60
+# Plus pres que ca, il attaque meme si tu ne le regardes pas (x2 a la pleine lune)
+DistanceSentirMetres=5
+# Il abandonne si tu es a plus de X metres pendant 8 secondes
+DistanceAbandonMetres=120
+
+# ---------------- SES ATTAQUES ----------------
+# Coup de griffe : % de la vie du joueur (34 = 3 coups pour mourir, 50 = 2 coups)
+DegatsGriffePourcent=34
+DegatsGriffePleineLunePourcent=50
+# % de chances que l'attaque soit un CROC (= mort tout de suite)
+ChanceCrocPourcent=20
+ChanceCrocPleineLunePourcent=35
+AttaqueToutesLesSecondes=1.4
+AttaqueToutesLesSecondesPleineLune=1.0
+
+# ---------------- SA VIE ----------------
+# Balles dans le corps pour le tuer ; une balle dans la tete compte pour TeteVaut
+VieBalles=24
+VieBallesPleineLune=36
+TeteVaut=3
+# Il s'enfuit quand il a perdu ce % de sa vie
+SeuilFuitePourcent=50
+
+# ---------------- PASSANTS / CITOYENS ----------------
+AttaquePassants=Oui
+DistanceProieMetres=25
+VictimesMaxParNuit=8
+# Mots reconnus dans les noms des passants / citoyens
+MotsVictimes=Passant,Citoyen,Pieton,PNJ,Civil
+
+# ---------------- RECOMPENSES / SONS ----------------
+XPTue=150
+XPFuite=40
+VolumeHurlement=1
+# Messages a l'ecran (poursuite, croc, fuite, pleine lune)
+Messages=Oui
