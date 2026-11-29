@@ -1,0 +1,129 @@
+# ============================================================
+#  SONS DES MONSTRES DE CHELLES 3D  (plugin ChellesSonsMonstres)
+#  Zombies (invasion, survie, zombies de feu), boss COLOSSE,
+#  loup-garou et autres ennemis (soldats, bandits...).
+#  Modifiez avec le Bloc-notes, enregistrez, puis relancez le jeu
+#  (ou console touche 2 : Chelles.SonsMonstres Relire). Pas besoin de recompiler.
+#  Les lignes qui commencent par # sont des commentaires.
+# ============================================================
+
+# Oui = les monstres ont une voix, Non = plus aucun son de monstre
+Actif=Oui
+
+# Volume de tous les sons de monstres (1 = normal, 0.5 = moitie, 2 = double)
+VolumeGeneral=1
+
+# Volume de chaque moment (1 = normal)
+#   Repos    = grognement de temps en temps
+#   Alerte   = cri quand il se met a courir vers toi
+#   Attaque  = cri au moment du coup
+#   Morsure  = bruit du coup / de la morsure qui touche
+#   Blessure = il prend une balle
+#   Mort     = il meurt
+Volume.Repos=0.7
+Volume.Alerte=1
+Volume.Attaque=1
+Volume.Morsure=0.9
+Volume.Blessure=0.9
+Volume.Mort=1
+
+# Plus loin que ca (metres), on n'entend pas le monstre
+DistanceMaxMetres=45
+# Le son baisse jusqu'a cette distance (metres)
+PorteeMetres=30
+# Petite difference de voix d'un cri a l'autre (0 = toujours pareil, 0.1 = varie)
+Variation=0.08
+# Nombre de grognements en meme temps (une grosse horde reste propre)
+MaxVoixEnMemeTemps=6
+# Au-dessus de cette vitesse, le monstre "fonce" (le joueur court a environ 600)
+VitesseCourse=280
+# Un monstre ne refait pas son cri d'alerte avant X secondes
+CriToutesLesSecondes=10
+# Oui = ecrit chaque son dans le journal (pour chercher un probleme)
+Journal=Non
+
+# ------------------------------------------------------------
+#  LES SONS
+#  Chaque ligne "Sons..." donne un ou plusieurs sons du projet (separes par des virgules).
+#  ## = toute la serie 01, 02, 03... (seuls ceux qui existent sont gardes).
+#  Vous pouvez mettre plusieurs lignes pour le meme moment : elles s'ajoutent.
+#  Une ligne vide (ex : Zombie.SonsRepos=) = plus de son pour ce moment.
+#  Hauteur : 1 = voix normale, 0.7 = plus grave (monstre), 0.5 = tres grave (geant)
+#  GrognementToutesLes : grognement au hasard entre X et Y secondes (0 = jamais)
+#  Portee : 1 = normal, 2 = on l'entend deux fois plus loin
+# ------------------------------------------------------------
+
+# ---------------- ZOMBIES ----------------
+Zombie.Actif=Oui
+Zombie.Volume=1
+Zombie.Hauteur=0.78
+Zombie.Portee=1
+Zombie.GrognementToutesLes=5-12
+Zombie.SonsRepos=/Game/HumanVocalizations/HumanMaleD/Cues/voice_male_d_attack_groan_##_Cue
+Zombie.SonsRepos=/Game/HumanVocalizations/HumanMaleC/Cues/voice_male_c_growl_##_Cue
+Zombie.SonsRepos=/Game/HumanVocalizations/HumanMaleB/Cues/voice_male_b_breath_wheeze_##_Cue
+Zombie.SonsAlerte=/Game/HumanVocalizations/HumanMaleB/Cues/voice_male_b_growl_##_Cue
+Zombie.SonsAlerte=/Game/HumanVocalizations/HumanMaleB/Cues/voice_male_b_growl_effort_##_Cue
+Zombie.SonsAttaque=/Game/HumanVocalizations/HumanMaleC/Cues/voice_male_c_attack_##_Cue
+Zombie.SonsAttaque=/Game/HumanVocalizations/HumanMaleD/Cues/voice_male_d_attack_groan_##_Cue
+Zombie.SonsMorsure=/Game/FPS_Game/Sounds/SFX/CharacterRelated/FightMatinee/Impact_Punch_Harder_Cue
+Zombie.SonsMorsure=/Game/FPS_Game/Sounds/SFX/CharacterRelated/Other/FoleyFlesh_Gib01
+Zombie.SonsBlessure=/Game/HumanVocalizations/HumanMaleD/Cues/voice_male_d_hurt_pain_##_Cue
+Zombie.SonsBlessure=/Game/HumanVocalizations/HumanMaleD/Cues/voice_male_d_hurt_pain_low_##_Cue
+Zombie.SonsMort=/Game/HumanVocalizations/HumanMaleD/Cues/voice_male_d_death_##_Cue
+Zombie.SonsMort=/Game/HumanVocalizations/HumanMaleB/Cues/voice_male_b_death_low_##_Cue
+
+# ---------------- BOSS "LE COLOSSE" ----------------
+# Les moments sans ligne "Boss.Sons..." prennent les sons des zombies (en beaucoup plus grave)
+Boss.Actif=Oui
+Boss.Volume=1.6
+Boss.Hauteur=0.55
+Boss.Portee=1.8
+Boss.GrognementToutesLes=4-8
+Boss.SonsAlerte=/Game/HumanVocalizations/HumanMaleB/Cues/voice_male_b_battle_shout_long_##_Cue
+
+# ---------------- LOUP-GAROU ----------------
+# Son hurlement (fabrique par le plugin ChellesLoupGarou, reglage VolumeHurlement dans LoupGarou.txt)
+# reste en plus de ces sons.
+LoupGarou.Actif=Oui
+LoupGarou.Volume=1.2
+LoupGarou.Hauteur=0.6
+LoupGarou.Portee=1.5
+LoupGarou.GrognementToutesLes=10-22
+LoupGarou.SonsRepos=/Game/HumanVocalizations/HumanMaleB/Cues/voice_male_b_growl_##_Cue
+LoupGarou.SonsAlerte=/Game/HumanVocalizations/HumanMaleB/Cues/voice_male_b_growl_effort_##_Cue
+LoupGarou.SonsAlerte=/Game/HumanVocalizations/HumanMaleB/Cues/voice_male_b_battle_shout_long_##_Cue
+LoupGarou.SonsAttaque=/Game/HumanVocalizations/HumanMaleB/Cues/voice_male_b_attack_set2_##_Cue
+LoupGarou.SonsAttaque=/Game/HumanVocalizations/HumanMaleB/Cues/voice_male_b_attack_set3_##_Cue
+LoupGarou.SonsMorsure=/Game/FPS_Game/Sounds/SFX/CharacterRelated/FightMatinee/Impact_Punch_Harder_Cue
+LoupGarou.SonsMorsure=/Game/FPS_Game/Sounds/SFX/CharacterRelated/Other/FoleyFlesh_Gib01
+LoupGarou.SonsBlessure=/Game/HumanVocalizations/HumanMaleB/Cues/voice_male_b_hurt_pain_set_1_##_Cue
+LoupGarou.SonsMort=/Game/HumanVocalizations/HumanMaleB/Cues/voice_male_b_death_torture_##_Cue
+
+# ---------------- AUTRES ENNEMIS : HOMMES (soldats, bandits...) ----------------
+# Mettez Homme.Actif=Non et Femme.Actif=Non si vous voulez des voix seulement pour les monstres.
+Homme.Actif=Oui
+Homme.Volume=1
+Homme.Hauteur=1
+Homme.GrognementToutesLes=0
+Homme.SonsAlerte=/Game/HumanVocalizations/HumanMaleC/Cues/voice_male_c_battle_shout_##_Cue
+Homme.SonsAttaque=/Game/HumanVocalizations/HumanMaleC/Cues/voice_male_c_effort_short_##_Cue
+Homme.SonsMorsure=/Game/FPS_Game/Sounds/SFX/CharacterRelated/FightMatinee/Impact_Punch_Harder_Cue
+Homme.SonsBlessure=/Game/HumanVocalizations/HumanMaleC/Cues/voice_male_c_hurt_pain_##_Cue
+Homme.SonsMort=/Game/HumanVocalizations/HumanMaleC/Cues/voice_male_c_death_##_Cue
+
+# ---------------- AUTRES ENNEMIS : FEMMES ----------------
+Femme.Actif=Oui
+Femme.Volume=1
+Femme.Hauteur=1
+Femme.GrognementToutesLes=0
+Femme.SonsAlerte=/Game/HumanVocalizations/HumanFemaleA/Cues/voice_female_a_battle_shout_##_Cue
+Femme.SonsAttaque=/Game/HumanVocalizations/HumanFemaleA/Cues/voice_female_a_attack_##_Cue
+Femme.SonsMorsure=/Game/FPS_Game/Sounds/SFX/CharacterRelated/FightMatinee/Impact_Punch_Harder_Cue
+Femme.SonsBlessure=/Game/HumanVocalizations/HumanFemaleA/Cues/voice_female_a_hurt_pain_##_Cue
+Femme.SonsMort=/Game/HumanVocalizations/HumanFemaleA/Cues/voice_female_a_death_##_Cue
+
+# Un ennemi dont le corps contient un de ces mots a une voix de femme
+MotsFemmes=carla,claudia,sophia,female,femme,woman,girl,fille
+# Les ennemis "humains" : leur Blueprint est dans un dossier qui contient un de ces mots
+MotsEnnemisHumains=/Bonus/AI/,Bandit,AI_Soldier
