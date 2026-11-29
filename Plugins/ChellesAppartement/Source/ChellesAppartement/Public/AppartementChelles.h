@@ -6,6 +6,11 @@
 //  - TROPHEES   : zombies tues, missions reussies, meilleure vague du Refuge, XP, temps de jeu, collection.
 // Un appartement par joueur, cache tres haut dans le ciel : personne d'autre ne le voit.
 // Tout est construit par le code avec les formes de base d'Unreal : aucun fichier .uasset, aucune carte a modifier.
+//
+// 29/11/2026 - APPARTEMENT A DECORER :
+//  - dalle bleue DECORER : catalogue de meubles (Meubles.txt) a acheter avec les PIECES (ChellesCommerces)
+//    ou a gagner avec les trophees / les visites, et plan vu de dessus pour les poser, tourner, ranger ;
+//  - dalle orange VISITER : en multijoueur, aller voir l'appartement d'un autre joueur (s'il laisse sa porte ouverte).
 #pragma once
 
 #include "CoreMinimal.h"
@@ -13,12 +18,16 @@
 #include "GameFramework/Actor.h"
 #include "GameFramework/SaveGame.h"
 #include "InputCoreTypes.h"
+#include "AppartementMeubles.h"
 #include "AppartementChelles.generated.h"
 
 class ACharacter;
 class AController;
 class APawn;
 class APlayerController;
+class APlayerState;
+class SPlanAppartement;
+class SVerticalBox;
 class SWidget;
 class UGameViewportClient;
 class UMaterialInstanceDynamic;
@@ -54,7 +63,17 @@ namespace ChellesAppart
 	{
 		DalleSortie = 0,
 		DalleHabillage = 1,
-		DalleDepart = 2
+		DalleDepart = 2,
+		DalleDecorer = 3,
+		DalleVisiter = 4
+	};
+
+	/** Ou va un visiteur quand sa visite se termine. */
+	enum EFinVisite : uint8
+	{
+		FinSurPlace = 0, // mort, changement de personnage : on ne le deplace pas
+		FinDansLaRue = 1, // F1 : retour a l'endroit du quartier d'ou il etait rentre chez lui
+		FinChezMoi = 2    // porte SORTIE de l'ami : retour dans son propre appartement
 	};
 }
 
@@ -135,6 +154,50 @@ struct FPieceAppartement
 	FString Cle() const;
 };
 
+/** Un meuble pose dans l'appartement (repere de l'appartement, cm et degres). */
+USTRUCT()
+struct FMeublePose
+{
+	GENERATED_BODY()
+
+	UPROPERTY(SaveGame)
+	FName Id;
+
+	UPROPERTY(SaveGame)
+	float X = 0.f;
+
+	UPROPERTY(SaveGame)
+	float Y = 0.f;
+
+	UPROPERTY(SaveGame)
+	float Yaw = 0.f;
+};
+
+/** Une porte de l'annuaire des appartements (pour la liste VISITER). */
+USTRUCT()
+struct FPorteAppartement
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	FString Nom;
+
+	UPROPERTY()
+	int32 Numero = 0;
+
+	UPROPERTY()
+	bool bOuverte = true;
+
+	UPROPERTY()
+	int32 Meubles = 0;
+
+	UPROPERTY()
+	int32 Visiteurs = 0;
+
+	UPROPERTY()
+	APlayerState* Joueur = nullptr;
+};
+
 /** Sauvegarde de l'appartement, sur le PC du joueur (Saved\SaveGames\ChellesAppartement.sav). */
 UCLASS()
 class CHELLESAPPARTEMENT_API UAppartementSauvegarde : public USaveGame
@@ -167,6 +230,25 @@ public:
 
 	UPROPERTY(SaveGame)
 	TArray<FPieceAppartement> Garage;
+
+	// ---- 29/11 : meubles ----
+	/** Meubles possedes mais pas poses (un element = un meuble). */
+	UPROPERTY(SaveGame)
+	TArray<FName> MeublesStock;
+
+	UPROPERTY(SaveGame)
+	TArray<FMeublePose> MeublesPoses;
+
+	/** Meubles "a gagner" deja donnes (une seule fois chacun). */
+	UPROPERTY(SaveGame)
+	TArray<FName> MeublesGagnes;
+
+	UPROPERTY(SaveGame)
+	bool bMeublesOfferts = false;
+
+	/** Porte fermee : personne ne peut venir visiter. */
+	UPROPERTY(SaveGame)
+	bool bPorteFermee = false;
 };
 
 /** Un par joueur : son appartement (murs, garde-robe, garage, trophees) et la touche F1. */
@@ -182,6 +264,8 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Raison) override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	/** Le proprietaire, et les amis en visite, recoivent l'appartement ; les autres joueurs non. */
+	virtual bool IsNetRelevantFor(const AActor* RealViewer, const AActor* ViewTarget, const FVector& SrcLocation) const override;
 
 	/** Numero de l'appartement (place dans le ciel). */
 	UPROPERTY(ReplicatedUsing = QuandNumero)
@@ -190,6 +274,62 @@ public:
 	/** Vrai quand le joueur est chez lui. */
 	UPROPERTY(ReplicatedUsing = QuandDedans)
 	bool bDedans = false;
+
+	// ---- 29/11 : meubles et visites ----
+	/** Les meubles poses, envoyes par le proprietaire (pour les visiteurs et les collisions du serveur). */
+	UPROPERTY(ReplicatedUsing = QuandMeubles)
+	TArray<FMeublePose> MeublesVus;
+
+	/** Les amis en visite ici (pour qu'ils voient l'appartement). */
+	UPROPERTY(ReplicatedUsing = QuandVisiteurs)
+	TArray<APlayerState*> Visiteurs;
+
+	/** Les trophees du proprietaire (0 a 3), pour les montrer aux visiteurs. */
+	UPROPERTY(ReplicatedUsing = QuandVitrine)
+	TArray<uint8> RangsVus;
+
+	UPROPERTY(ReplicatedUsing = QuandVitrine)
+	FString NomProprio;
+
+	UPROPERTY(Replicated)
+	bool bPorteOuverte = true;
+
+	/** Numero de l'appartement ou ce joueur est en visite (-1 = aucun). */
+	UPROPERTY(ReplicatedUsing = QuandVisite)
+	int32 VisiteChez = INDEX_NONE;
+
+	UFUNCTION()
+	void QuandMeubles();
+
+	UFUNCTION()
+	void QuandVisiteurs();
+
+	UFUNCTION()
+	void QuandVitrine();
+
+	UFUNCTION()
+	void QuandVisite();
+
+	UFUNCTION(Server, Reliable)
+	void ServeurMeubles(const TArray<FMeublePose>& Poses, bool bOuverte, const TArray<uint8>& Rangs);
+
+	UFUNCTION(Server, Reliable)
+	void ServeurVisiter(int32 NumeroAmi);
+
+	UFUNCTION(Server, Reliable)
+	void ServeurRentrerChezMoi();
+
+	/** Fenetre DECORER (Onglet 0) / VISITER (Onglet 1). */
+	void OuvrirDeco(int32 Onglet);
+	void FermerDeco();
+	bool DecoOuverte() const { return FenetreDeco.IsValid(); }
+
+	/** Console / autres plugins : donne un meuble (nom du catalogue, ou "Hasard"). Renvoie son nom, vide si rien. */
+	FString DonnerMeuble(const FString& NomOuHasard, const FString& Raison);
+	FString ResumeMeubles() const;
+
+	/** Serveur : fin de la visite de ce joueur chez un ami. */
+	void FinVisiteServeur(uint8 Ou);
 
 	UFUNCTION()
 	void QuandNumero();
@@ -232,7 +372,8 @@ private:
 		bool bCollision = true, const FRotator& Rotation = FRotator::ZeroRotator, USceneComponent* Parent = nullptr);
 	UTextRenderComponent* Texte(const FString& Contenu, const FVector& Lieu, float Yaw, float Taille, const FColor& Couleur,
 		USceneComponent* Parent = nullptr);
-	UPointLightComponent* Lampe(const FVector& Lieu, float Intensite, const FLinearColor& Couleur, float Rayon);
+	UPointLightComponent* Lampe(const FVector& Lieu, float Intensite, const FLinearColor& Couleur, float Rayon,
+		USceneComponent* Parent = nullptr);
 	UMaterialInstanceDynamic* Peinture(const FLinearColor& Couleur);
 	void AjouterDalle(uint8 Type, const FVector2D& Centre, const FVector2D& Taille, const FString& Mode, const FString& Titre,
 		const FLinearColor& Couleur);
@@ -258,6 +399,61 @@ private:
 
 	// ---- Serveur ----
 	void TickServeur();
+
+	// ---- 29/11 : meubles (AppartementMeubles.cpp) ----
+	friend class SPlanAppartement;
+	friend class SFenetreDecoAppartement;
+	void ConstruireMobilier(const TArray<FMeublePose>& Poses);
+	void ConstruireMeuble(const FMeublePose& Pose, USceneComponent* Parent);
+	void ConstruireForme(const FString& Forme, const FLinearColor& Couleur, USceneComponent* P, bool bCollision);
+	void EnvoyerMeubles();
+	void VerifierMeublesGagnes(bool bMessage);
+	int32 EnStock(FName Id) const;
+	bool PlaceLibre(FName Id, float X, float Y, float Yaw, int32 Ignorer, FString* Raison = nullptr) const;
+	bool PoserMeuble(FName Id, float X, float Y, float Yaw);
+	bool DeplacerMeuble(int32 Index, float X, float Y, float Yaw);
+	void RangerMeuble(int32 Index);
+	void AcheterMeuble(FName Id);
+	void VendreMeuble(FName Id);
+	void ChangerPorte();
+	void ApresChangement();
+	void MessageDeco(const FString& Texte, const FLinearColor& Couleur);
+	int32 PiecesJoueur() const;
+	bool PayerPieces(int32 Prix);
+
+	// ---- 29/11 : fenetre DECORER / VISITER (AppartementDeco.cpp) ----
+	TSharedRef<SWidget> CreerFenetreDeco();
+	TSharedRef<SWidget> CreerListeMeubles();
+	void RemplirVisites();
+
+	// ---- 29/11 : visites (AppartementVisite.cpp) ----
+	AAppartementJoueur* Hote() const;
+	bool DansPiece(const FVector& Monde, float Marge) const;
+	bool TeleporterArrivee(APawn* Pion) const;
+	bool EstVisiteurLocal() const;
+	void TickVisiteServeur();
+	void VerifierDallesVisite();
+	void ConstruireVitrineVisiteur();
+
+	UPROPERTY(Transient)
+	USceneComponent* Mobilier = nullptr;
+
+	UPROPERTY(Transient)
+	USceneComponent* VitrineVue = nullptr;
+
+	TSharedPtr<SWidget> FenetreDeco;
+	TSharedPtr<SVerticalBox> ListeVisites;
+	int32 OngletDeco = 0;
+	bool bCurseurAvantDeco = false;
+	/** Meuble choisi dans le catalogue, a poser sur le plan (None = rien). */
+	FName MeubleEnMain;
+	float YawEnMain = 0.f;
+	/** Meuble pose selectionne sur le plan (-1 = aucun). */
+	int32 MeubleChoisi = INDEX_NONE;
+	FString TexteMsgDeco;
+	FLinearColor CouleurMsgDeco = FLinearColor::White;
+	mutable TWeakObjectPtr<AAppartementJoueur> HoteCache;
+	TWeakObjectPtr<APawn> PionVisite;
 
 	UPROPERTY(Transient)
 	USceneComponent* Racine = nullptr;
@@ -326,6 +522,21 @@ private:
 	int32 DerniereVagueEnvoyee = 0;
 };
 
+/** Liste des appartements (qui a sa porte ouverte), envoyee a tous les joueurs pour la fenetre VISITER. */
+UCLASS(NotPlaceable, Transient)
+class CHELLESAPPARTEMENT_API AAppartementAnnuaire : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	AAppartementAnnuaire();
+
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	UPROPERTY(Replicated)
+	TArray<FPorteAppartement> Portes;
+};
+
 /** Serveur (ou partie solo) : un appartement par joueur + ecoute des zombies, missions et vagues. */
 UCLASS(NotPlaceable, Transient)
 class CHELLESAPPARTEMENT_API AAppartementGestion : public AActor
@@ -349,6 +560,8 @@ private:
 	AActor* Trouver(const TCHAR* NomClasse, TWeakObjectPtr<AActor>& Cache, float& Prochain);
 
 	TMap<TWeakObjectPtr<APlayerController>, TWeakObjectPtr<AAppartementJoueur>> Appartements;
+	TWeakObjectPtr<AAppartementAnnuaire> Annuaire;
+	void MettreAJourAnnuaire();
 	TWeakObjectPtr<AActor> Invasion;
 	TWeakObjectPtr<AActor> InvasionBranchee;
 	TWeakObjectPtr<AActor> Missions;

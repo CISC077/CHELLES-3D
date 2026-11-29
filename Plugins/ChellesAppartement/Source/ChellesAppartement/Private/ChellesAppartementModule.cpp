@@ -32,7 +32,10 @@ namespace
 	 *   Chelles.Appartement Info       -> ce qui est range + trophees (dans le journal)
 	 *   Chelles.Appartement Vider      -> vide la garde-robe et le garage (les trophees restent)
 	 *   Chelles.Appartement Test       -> donne des trophees pour tester la vitrine
-	 *   Chelles.Appartement Relire     -> relit Appartement.txt
+	 *   Chelles.Appartement Relire     -> relit Appartement.txt et Meubles.txt
+	 *   Chelles.Appartement Meuble X   -> donne le meuble X (nom du catalogue, forme, ou Hasard) : pour les cadeaux
+	 *   Chelles.Appartement Deco       -> ouvre la fenetre DECORER (il faut etre chez soi)
+	 *   Chelles.Appartement Visiter    -> ouvre la liste des appartements des amis (il faut etre chez soi)
 	 */
 	void CommandeAppartement(const TArray<FString>& Arguments, UWorld* Monde)
 	{
@@ -40,6 +43,7 @@ namespace
 		if (Quoi.Equals(TEXT("Relire"), ESearchCase::IgnoreCase))
 		{
 			RechargerReglagesAppartement();
+			RechargerReglagesMeubles();
 			return;
 		}
 		AAppartementJoueur* A = MonAppartement(Monde);
@@ -60,15 +64,45 @@ namespace
 		{
 			A->TrophesDeTest();
 		}
+		else if (Quoi.Equals(TEXT("Meuble"), ESearchCase::IgnoreCase))
+		{
+			// Chelles.Appartement Meuble Canape rouge   /   Chelles.Appartement Meuble Hasard CAISSE DU TEMPS DE JEU
+			FString Nom;
+			FString Raison;
+			if (Arguments.Num() > 1 && Arguments[1].Equals(TEXT("Hasard"), ESearchCase::IgnoreCase))
+			{
+				Nom = TEXT("Hasard");
+				for (int32 i = 2; i < Arguments.Num(); ++i)
+				{
+					Raison += (Raison.IsEmpty() ? TEXT("") : TEXT(" ")) + Arguments[i];
+				}
+			}
+			else
+			{
+				for (int32 i = 1; i < Arguments.Num(); ++i)
+				{
+					Nom += (Nom.IsEmpty() ? TEXT("") : TEXT(" ")) + Arguments[i];
+				}
+			}
+			A->DonnerMeuble(Nom, Raison);
+		}
+		else if (Quoi.Equals(TEXT("Deco"), ESearchCase::IgnoreCase) || Quoi.Equals(TEXT("Decorer"), ESearchCase::IgnoreCase))
+		{
+			A->OuvrirDeco(0);
+		}
+		else if (Quoi.Equals(TEXT("Visiter"), ESearchCase::IgnoreCase))
+		{
+			A->OuvrirDeco(1);
+		}
 		else
 		{
-			UE_LOG(LogTemp, Log, TEXT("[Appartement] %s"), *A->Resume());
+			UE_LOG(LogTemp, Log, TEXT("[Appartement] %s%s"), *A->Resume(), *A->ResumeMeubles());
 		}
 	}
 
 	FAutoConsoleCommandWithWorldAndArgs GCommandeAppartement(
 		TEXT("Chelles.Appartement"),
-		TEXT("Appartement du joueur : (rien) = entrer/sortir | Info | Vider | Test | Relire"),
+		TEXT("Appartement du joueur : (rien) = entrer/sortir | Info | Vider | Test | Relire | Meuble Nom|Hasard | Deco | Visiter"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CommandeAppartement));
 }
 
@@ -94,6 +128,7 @@ private:
 			return;
 		}
 		RechargerReglagesAppartement(); // relu a chaque partie : Appartement.txt se change sans recompiler
+		RechargerReglagesMeubles();     // 29/11 : Meubles.txt aussi
 		if (!ReglagesAppartement().bActif)
 		{
 			UE_LOG(LogTemp, Log, TEXT("[Appartement] Desactive dans Appartement.txt"));

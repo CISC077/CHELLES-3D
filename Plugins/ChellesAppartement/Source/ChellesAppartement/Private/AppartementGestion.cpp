@@ -54,6 +54,10 @@ void AAppartementGestion::Tick(float DeltaSeconds)
 	ProchainTour = Monde->GetTimeSeconds() + 0.5f;
 	Joueurs();
 	Ecouter();
+	if (ReglagesMeubles().bActif && ReglagesMeubles().bVisites)
+	{
+		MettreAJourAnnuaire(); // 29/11 : liste des portes pour la fenetre VISITER
+	}
 }
 
 AAppartementJoueur* AAppartementGestion::AppartementDe(const AController* Joueur) const

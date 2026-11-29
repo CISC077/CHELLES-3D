@@ -1,0 +1,96 @@
+# ===========================================================================
+#  CHELLES 3D - MEUBLES DE L'APPARTEMENT (plugin ChellesAppartement, 29/11/2026)
+#  Modifiez avec le Bloc-notes puis relancez le jeu (pas besoin de recompiler).
+#  En jeu, la console (touche ²) : Chelles.Appartement Relire  = relit ce fichier.
+#  Les lignes qui commencent par # sont des commentaires.
+# ===========================================================================
+#
+#  Dans ton appartement (F1) :
+#   - dalle BLEUE  "DECORER"        : le catalogue + le plan vu de dessus pour poser tes meubles ;
+#   - dalle ORANGE "VISITER UN AMI" : en multijoueur, aller voir la deco des autres joueurs.
+#  Les meubles s'achetent avec les PIECES (plugin ChellesCommerces) ou se gagnent avec les trophees.
+
+# Oui = meubles + dalles DECORER / VISITER, Non = comme avant
+Actif=Oui
+
+# Nombre de meubles poses en meme temps dans l'appartement (80 maximum)
+MaxMeubles=40
+
+# Part du prix rendue quand on revend un meuble de ses cartons (0,5 = la moitie)
+Revente=0,5
+
+# Oui = on se cogne dans les meubles, Non = on passe au travers
+Collision=Oui
+
+# Oui = les autres joueurs peuvent venir visiter (si ta porte est ouverte), Non = personne
+Visites=Oui
+
+# Meubles offerts au tout premier passage dans l'appartement (noms du catalogue, separes par des virgules)
+Offerts=Canape rouge, Table basse, Lampe
+
+# Sons (vide = aucun)
+SonAchat=/Game/Sounds/InterfaceAudio/Mono/UI_LapComplete_Cue.UI_LapComplete_Cue
+SonPose=
+
+# ---------------------------------------------------------------------------
+#  LE CATALOGUE
+#  Meuble = Forme | Nom affiche | Prix en pieces | Couleur Rouge, Vert, Bleu (0 a 1) | Gagne avec
+#
+#  Forme : CANAPE, FAUTEUIL, POUF, LIT, TABLE, TABLE_BASSE, CHAISE, LAMPE, TELE, BIBLIOTHEQUE,
+#          PLANTE, TAPIS, FRIGO, BUREAU, ARCADE, JUKEBOX, BILLARD, AQUARIUM, SAPIN, STATUE,
+#          PUNCHING_BALL, ENCEINTE, NEON, BAR, CHEMINEE, CONSOLE_JEU
+#          ou le chemin d'un objet de tes packs (StaticMesh), par exemple /Game/MMSupermarket/Meshes/SM_Shelf.SM_Shelf
+#  Gagne avec (vide = a acheter) :
+#          Zombies BRONZE / ARGENT / OR   (trophee CHASSEUR DE ZOMBIES)
+#          Missions ..., Vague ..., XP ..., Heures ..., Collection ...   (les autres trophees)
+#          Visites 10   (rentrer 10 fois chez soi)
+#          Cadeau       (seulement en cadeau : caisse du temps de jeu, console)
+#  Le nom sert aussi dans la sauvegarde : si tu le changes, le meuble deja achete disparait.
+# ---------------------------------------------------------------------------
+
+# --- Salon ---
+Meuble = CANAPE        | Canape rouge        | 120 | 0.55, 0.05, 0.06 |
+Meuble = CANAPE        | Canape cuir noir    | 220 | 0.06, 0.06, 0.07 |
+Meuble = CANAPE        | Canape bleu nuit    | 160 | 0.05, 0.10, 0.35 |
+Meuble = FAUTEUIL      | Fauteuil            |  70 | 0.35, 0.20, 0.08 |
+Meuble = FAUTEUIL      | Fauteuil gamer      | 140 | 0.70, 0.05, 0.05 |
+Meuble = POUF          | Pouf                |  25 | 0.85, 0.55, 0.10 |
+Meuble = TABLE_BASSE   | Table basse         |  40 | 0.20, 0.10, 0.04 |
+Meuble = TAPIS         | Tapis bleu          |  35 | 0.08, 0.20, 0.55 |
+Meuble = TAPIS         | Tapis gris          |  35 | 0.35, 0.35, 0.38 |
+Meuble = TELE          | Tele geante         | 200 | 0.05, 0.05, 0.06 |
+Meuble = CONSOLE_JEU   | Console de jeu      | 180 | 0.10, 0.45, 1.00 |
+Meuble = LAMPE         | Lampe               |  30 | 1.00, 0.85, 0.50 |
+Meuble = LAMPE         | Lampe violette      |  45 | 0.60, 0.10, 0.90 |
+Meuble = PLANTE        | Plante verte        |  20 | 0.05, 0.40, 0.08 |
+Meuble = BIBLIOTHEQUE  | Bibliotheque        |  90 | 0.30, 0.16, 0.07 |
+Meuble = CHEMINEE      | Cheminee            | 300 | 0.55, 0.50, 0.48 |
+Meuble = AQUARIUM      | Aquarium            | 250 | 0.40, 0.75, 1.00 |
+Meuble = ENCEINTE      | Enceinte            |  60 | 0.90, 0.10, 0.10 |
+
+# --- Chambre, cuisine, bureau ---
+Meuble = LIT           | Lit double          | 180 | 0.10, 0.25, 0.60 |
+Meuble = LIT           | Lit rose            | 180 | 0.90, 0.35, 0.55 |
+Meuble = TABLE         | Table a manger      |  80 | 0.25, 0.13, 0.05 |
+Meuble = CHAISE        | Chaise              |  20 | 0.25, 0.13, 0.05 |
+Meuble = FRIGO         | Frigo               | 120 | 0.90, 0.90, 0.92 |
+Meuble = BUREAU        | Bureau gamer        | 260 | 0.08, 0.08, 0.10 |
+
+# --- Salle de jeux ---
+Meuble = ARCADE        | Borne d'arcade      | 350 | 0.60, 0.05, 0.80 |
+Meuble = JUKEBOX       | Juke-box            | 280 | 0.85, 0.15, 0.10 |
+Meuble = BILLARD       | Billard             | 450 | 0.05, 0.40, 0.15 |
+Meuble = BAR           | Comptoir de bar     | 320 | 0.15, 0.08, 0.04 |
+Meuble = PUNCHING_BALL | Punching-ball       | 150 | 0.80, 0.05, 0.05 |
+Meuble = NEON          | Neon CHELLES 3D     | 400 | 0.10, 0.75, 1.00 |
+
+# --- A gagner (gratuits, une seule fois) ---
+Meuble = STATUE        | Statue du chasseur  |   0 | 0.55, 0.25, 0.07 | Zombies BRONZE
+Meuble = STATUE        | Statue d'or         |   0 | 1.00, 0.62, 0.05 | Zombies OR
+Meuble = NEON          | Neon du heros       |   0 | 1.00, 0.20, 0.60 | Missions ARGENT
+Meuble = PUNCHING_BALL | Punching-ball d'or  |   0 | 1.00, 0.62, 0.05 | Vague ARGENT
+Meuble = FAUTEUIL      | Trone du quartier   |   0 | 0.95, 0.70, 0.10 | Heures OR
+Meuble = ARCADE        | Arcade collector    |   0 | 1.00, 0.62, 0.05 | Collection ARGENT
+Meuble = PLANTE        | Bonsai du fidele    |   0 | 0.20, 0.55, 0.15 | Visites 10
+Meuble = SAPIN         | Sapin de Noel       |   0 | 0.05, 0.40, 0.10 | Cadeau
+Meuble = AQUARIUM      | Aquarium tropical   |   0 | 0.20, 1.00, 0.80 | Cadeau

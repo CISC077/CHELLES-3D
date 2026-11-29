@@ -1,5 +1,6 @@
 // CHELLES 3D - L'appartement d'un joueur (voir AppartementChelles.h)
 #include "AppartementChelles.h"
+#include "AppartementPiece.h"
 
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
@@ -36,13 +37,9 @@ using namespace ChellesAppart;
 
 namespace
 {
-	// Dimensions de la piece (cm). Le sol est a Z = 0, le centre de la piece en (0, 0).
-	const float Longueur = 3000.f; // X : de la porte (-1500) au garage (+1500)
-	const float Largeur = 1600.f;  // Y : garde-robe (-800) / trophees (+800)
-	const float HauteurPiece = 450.f;
-	const float Epaisseur = 40.f;
-	const FVector Arrivee(-1150.f, 0.f, 0.f);
-	const float DebutGarage = 600.f;
+	// Dimensions de la piece (cm) : voir AppartementPiece.h (partagees avec les meubles et les visites)
+	using namespace ChellesAppartPiece;
+	const FVector Arrivee(ArriveeX, ArriveeY, 0.f);
 
 	const TCHAR* NomsTrophees[NombreTrophees] = {
 		TEXT("CHASSEUR DE ZOMBIES"), TEXT("HEROS DU QUARTIER"), TEXT("SURVIVANT DU REFUGE"),
@@ -190,7 +187,8 @@ AAppartementJoueur::AAppartementJoueur()
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bTickEvenWhenPaused = false;
 	bReplicates = true;
-	bOnlyRelevantToOwner = true; // personne d'autre ne recoit l'appartement
+	// 29/11 : le proprietaire ET les amis en visite recoivent l'appartement (voir IsNetRelevantFor), les autres non
+	bOnlyRelevantToOwner = false;
 	bAlwaysRelevant = false;
 	SetReplicateMovement(false);
 	SetCanBeDamaged(false);
@@ -204,6 +202,12 @@ void AAppartementJoueur::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
 	DOREPLIFETIME(AAppartementJoueur, Numero);
 	DOREPLIFETIME(AAppartementJoueur, bDedans);
+	DOREPLIFETIME(AAppartementJoueur, MeublesVus);
+	DOREPLIFETIME(AAppartementJoueur, Visiteurs);
+	DOREPLIFETIME(AAppartementJoueur, RangsVus);
+	DOREPLIFETIME(AAppartementJoueur, NomProprio);
+	DOREPLIFETIME(AAppartementJoueur, bPorteOuverte);
+	DOREPLIFETIME(AAppartementJoueur, VisiteChez);
 }
 
 bool AAppartementJoueur::EstLocal() const
@@ -217,6 +221,12 @@ void AAppartementJoueur::BeginPlay()
 	Super::BeginPlay();
 	Placer();
 	Construire();
+	if (!EstLocal())
+	{
+		// Visiteur (ou serveur) : les meubles et les coupes du proprietaire, recus par le reseau
+		ConstruireMobilier(MeublesVus);
+		ConstruireVitrineVisiteur();
+	}
 	if (EstLocal())
 	{
 		ChargerSauvegarde();
@@ -230,6 +240,7 @@ void AAppartementJoueur::BeginPlay()
 
 void AAppartementJoueur::EndPlay(const EEndPlayReason::Type Raison)
 {
+	FermerDeco();
 	if (EstLocal() && Sauvegarde)
 	{
 		EcrireSauvegarde(); // les derniers zombies tues ne sont pas perdus
@@ -274,6 +285,7 @@ void AAppartementJoueur::QuandDedans()
 	}
 	else
 	{
+		FermerDeco();
 		ViderExpositions(); // on libere la memoire des mannequins et des vehicules
 		Son(ReglagesAppartement().SonPorte);
 		if (!ModeApresSortie.IsEmpty())
@@ -295,8 +307,8 @@ void AAppartementJoueur::QuandDedans()
 
 void AAppartementJoueur::MettreAJourVisibilite()
 {
-	// Visible seulement chez son proprietaire, et seulement quand il est dedans (les murs gardent leurs collisions)
-	SetActorHiddenInGame(!(EstLocal() && bDedans));
+	// Visible seulement chez son proprietaire quand il est dedans, et chez les amis en visite (les murs gardent leurs collisions)
+	SetActorHiddenInGame(!((EstLocal() && bDedans) || EstVisiteurLocal()));
 }
 
 // ===================================================================================
@@ -367,10 +379,11 @@ UTextRenderComponent* AAppartementJoueur::Texte(const FString& Contenu, const FV
 	return T;
 }
 
-UPointLightComponent* AAppartementJoueur::Lampe(const FVector& Lieu, float Intensite, const FLinearColor& Couleur, float Rayon)
+UPointLightComponent* AAppartementJoueur::Lampe(const FVector& Lieu, float Intensite, const FLinearColor& Couleur, float Rayon,
+	USceneComponent* Parent)
 {
 	UPointLightComponent* L = NewObject<UPointLightComponent>(this);
-	L->SetupAttachment(Racine);
+	L->SetupAttachment(Parent ? Parent : Racine);
 	L->SetMobility(EComponentMobility::Movable);
 	L->SetRelativeLocation(Lieu);
 	L->SetIntensity(Intensite);
@@ -445,10 +458,8 @@ void AAppartementJoueur::Construire()
 	Texte(TEXT("SORTIE"), FVector(-L2 + 10.f, 0.f, 290.f), 0.f, 34.f, FColor(255, 90, 90));
 	AjouterDalle(DalleSortie, FVector2D(-L2 + 110.f, 0.f), FVector2D(150.f, 200.f), FString(), TEXT("SORTIE"), FLinearColor(1.f, 0.15f, 0.15f));
 
-	// ---- Salon : tapis, table basse, plantes ----
+	// ---- Salon : tapis, plantes (29/11 : la table basse fixe est devenue un meuble offert, deplacable) ----
 	Bloc(Cube, FVector(-375.f, 0.f, 1.f), FVector(520.f, 360.f, 2.f), FLinearColor(0.45f, 0.06f, 0.10f), false);
-	Bloc(Cylindre, FVector(-375.f, 0.f, 20.f), FVector(20.f, 20.f, 40.f), Bois);
-	Bloc(Cylindre, FVector(-375.f, 0.f, 43.f), FVector(130.f, 130.f, 6.f), Bois);
 	const FVector2D Plantes[] = { FVector2D(-L2 + 70.f, -W2 + 70.f), FVector2D(-L2 + 70.f, W2 - 70.f), FVector2D(DebutGarage - 120.f, -W2 + 70.f), FVector2D(DebutGarage - 120.f, W2 - 70.f) };
 	for (const FVector2D& P : Plantes)
 	{
@@ -469,6 +480,16 @@ void AAppartementJoueur::Construire()
 		Lampe(FVector(X, -W2 + 300.f, 330.f), 1500.f, FLinearColor(1.f, 0.95f, 0.85f), 450.f);
 	}
 	AjouterDalle(DalleHabillage, FVector2D(-375.f, -W2 + 430.f), FVector2D(220.f, 150.f), FString(), TEXT("HABILLAGE"), FLinearColor(0.85f, 0.25f, 1.f));
+
+	// ---- 29/11 : DECORER (catalogue + plan) et VISITER (appartements des amis) ----
+	if (ReglagesMeubles().bActif)
+	{
+		AjouterDalle(DalleDecorer, FVector2D(-375.f, W2 - 430.f), FVector2D(220.f, 150.f), FString(), TEXT("DECORER"), FLinearColor(0.1f, 0.6f, 1.f));
+		if (ReglagesMeubles().bVisites)
+		{
+			AjouterDalle(DalleVisiter, FVector2D(-L2 + 110.f, W2 - 330.f), FVector2D(150.f, 150.f), FString(), TEXT("VISITER UN AMI"), FLinearColor(1.f, 0.5f, 0.05f));
+		}
+	}
 
 	// ---- Vitrine des trophees (mur de droite) ----
 	Texte(TEXT("TROPHEES"), FVector(-375.f, W2 - 8.f, 365.f), -90.f, 60.f, FColor(255, 210, 60));
@@ -511,6 +532,14 @@ void AAppartementJoueur::Construire()
 	Expositions = NewObject<USceneComponent>(this, TEXT("Expositions"));
 	Expositions->SetupAttachment(Racine);
 	Expositions->RegisterComponent();
+
+	// 29/11 : les meubles poses (refaits a chaque changement) et la vitrine vue par les visiteurs
+	Mobilier = NewObject<USceneComponent>(this, TEXT("Mobilier"));
+	Mobilier->SetupAttachment(Racine);
+	Mobilier->RegisterComponent();
+	VitrineVue = NewObject<USceneComponent>(this, TEXT("VitrineVue"));
+	VitrineVue->SetupAttachment(Racine);
+	VitrineVue->RegisterComponent();
 }
 
 // ===================================================================================
@@ -525,9 +554,9 @@ void AAppartementJoueur::EntrerOuSortir()
 		return;
 	}
 	ProchainEssai = Monde->GetRealTimeSeconds() + 1.f;
-	if (bDedans)
+	if (bDedans || VisiteChez != INDEX_NONE)
 	{
-		Sortir(FString());
+		Sortir(FString()); // chez soi ou chez un ami : retour dans le quartier
 		return;
 	}
 	APlayerController* PC = Cast<APlayerController>(GetOwner());
@@ -553,6 +582,7 @@ void AAppartementJoueur::EntrerOuSortir()
 	if (Sauvegarde)
 	{
 		++Sauvegarde->Visites;
+		VerifierMeublesGagnes(true); // meubles gagnes avec les visites
 		EcrireSauvegarde();
 	}
 	ServeurEntrer();
@@ -560,7 +590,7 @@ void AAppartementJoueur::EntrerOuSortir()
 
 void AAppartementJoueur::Sortir(const FString& ModeApres)
 {
-	if (!bDedans)
+	if (!bDedans && VisiteChez == INDEX_NONE)
 	{
 		return;
 	}
@@ -570,7 +600,7 @@ void AAppartementJoueur::Sortir(const FString& ModeApres)
 
 void AAppartementJoueur::ServeurEntrer_Implementation()
 {
-	if (bDedans || !bConstruit)
+	if (bDedans || !bConstruit || VisiteChez != INDEX_NONE)
 	{
 		return;
 	}
@@ -612,6 +642,11 @@ void AAppartementJoueur::ServeurEntrer_Implementation()
 
 void AAppartementJoueur::ServeurSortir_Implementation()
 {
+	if (VisiteChez != INDEX_NONE)
+	{
+		FinVisiteServeur(FinDansLaRue); // en visite chez un ami : retour dans le quartier
+		return;
+	}
 	if (!bDedans)
 	{
 		return;
@@ -694,9 +729,17 @@ void AAppartementJoueur::Tick(float DeltaSeconds)
 			}
 		}
 	}
+	if (FenetreDeco.IsValid() && !bDedans)
+	{
+		FermerDeco();
+	}
 	if (bDedans)
 	{
 		VerifierDalles();
+	}
+	else if (VisiteChez != INDEX_NONE)
+	{
+		VerifierDallesVisite(); // la porte SORTIE de l'ami ramene chez soi
 	}
 	else
 	{
@@ -706,6 +749,11 @@ void AAppartementJoueur::Tick(float DeltaSeconds)
 
 void AAppartementJoueur::TickServeur()
 {
+	if (VisiteChez != INDEX_NONE)
+	{
+		TickVisiteServeur();
+		return;
+	}
 	if (!bDedans)
 	{
 		return;
@@ -780,6 +828,12 @@ void AAppartementJoueur::VerifierDalles()
 			break;
 		case DalleDepart:
 			Sortir(D.Mode);
+			break;
+		case DalleDecorer:
+			OuvrirDeco(0);
+			break;
+		case DalleVisiter:
+			OuvrirDeco(1);
 			break;
 		default:
 			break;
@@ -1266,6 +1320,50 @@ void AAppartementJoueur::RemplirVitrine()
 	}
 }
 
+void AAppartementJoueur::ConstruireVitrineVisiteur()
+{
+	// 29/11 : chez un ami, on voit ses coupes (envoyees par le serveur) et son nom au-dessus de la porte
+	if (!VitrineVue || !bConstruit || GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	TArray<USceneComponent*> Enfants;
+	VitrineVue->GetChildrenComponents(true, Enfants);
+	for (USceneComponent* C : Enfants)
+	{
+		if (C)
+		{
+			C->DestroyComponent();
+		}
+	}
+	const float W2 = Largeur * 0.5f;
+	const float Pas = 1300.f / NombreTrophees;
+	if (!NomProprio.IsEmpty())
+	{
+		Texte(FString::Printf(TEXT("CHEZ %s"), *NomProprio.ToUpper()), FVector(-Longueur * 0.5f + 10.f, 0.f, 410.f), 0.f, 40.f, FColor(255, 200, 60), VitrineVue);
+	}
+	for (int32 t = 0; t < NombreTrophees; ++t)
+	{
+		const int32 R = RangsVus.IsValidIndex(t) ? FMath::Clamp(int32(RangsVus[t]), 0, 3) : 0;
+		const float X = -1050.f + Pas * (t + 0.5f);
+		const float Y = W2 - 170.f;
+		const FLinearColor Couleur = CouleurRang(R);
+		if (R > 0)
+		{
+			const float H = 70.f + 20.f * R;
+			Bloc(Cube, FVector(X, Y, 110.f), FVector(50.f, 50.f, 14.f), Couleur, false, FRotator::ZeroRotator, VitrineVue);
+			Bloc(Cylindre, FVector(X, Y, 117.f + H * 0.2f), FVector(12.f, 12.f, H * 0.4f), Couleur, false, FRotator::ZeroRotator, VitrineVue);
+			Bloc(Cone, FVector(X, Y, 117.f + H * 0.4f + H * 0.3f), FVector(55.f + 8.f * R, 55.f + 8.f * R, H * 0.6f), Couleur, false, FRotator(180.f, 0.f, 0.f), VitrineVue);
+			if (R == 3)
+			{
+				Bloc(Sphere, FVector(X, Y, 117.f + H + 18.f), FVector(22.f, 22.f, 22.f), FLinearColor(1.f, 1.f, 0.6f), false, FRotator::ZeroRotator, VitrineVue);
+			}
+		}
+		Texte(NomsTrophees[t], FVector(X, Y - 67.f, 70.f), -90.f, 13.f, FColor(255, 255, 255), VitrineVue);
+		Texte(NomsRangs[R], FVector(X, Y - 67.f, 45.f), -90.f, 11.f, CouleurTexteRang(R), VitrineVue);
+	}
+}
+
 void AAppartementJoueur::AnnoncerTrophees(bool bMessage)
 {
 	if (!Sauvegarde)
@@ -1288,9 +1386,11 @@ void AAppartementJoueur::AnnoncerTrophees(bool bMessage)
 			}
 		}
 	}
+	VerifierMeublesGagnes(bMessage); // 29/11 : meubles gagnes avec les trophees
 	if (bChange)
 	{
 		EcrireSauvegarde();
+		EnvoyerMeubles(); // les visiteurs voient les nouvelles coupes
 	}
 }
 
@@ -1359,6 +1459,27 @@ void AAppartementJoueur::ChargerSauvegarde()
 	if (Sauvegarde && Sauvegarde->RangsAnnonces.Num() == 0)
 	{
 		AnnoncerTrophees(false); // premiere fois : pas d'annonce pour ce qui etait deja gagne avant
+	}
+	// 29/11 : meubles offerts au premier passage, meubles deja gagnes, puis on pose les meubles et on previent le serveur
+	if (Sauvegarde)
+	{
+		if (!Sauvegarde->bMeublesOfferts)
+		{
+			Sauvegarde->bMeublesOfferts = true;
+			for (const FName& Id : ReglagesMeubles().Offerts)
+			{
+				if (TrouverMeuble(Id))
+				{
+					Sauvegarde->MeublesStock.Add(Id);
+				}
+			}
+			EcrireSauvegarde();
+		}
+		// Meubles retires de Meubles.txt : ils disparaissent sans bloquer le reste
+		Sauvegarde->MeublesPoses.RemoveAll([](const FMeublePose& P) { return TrouverMeuble(P.Id) == nullptr; });
+		VerifierMeublesGagnes(false);
+		ConstruireMobilier(Sauvegarde->MeublesPoses);
+		EnvoyerMeubles();
 	}
 }
 
