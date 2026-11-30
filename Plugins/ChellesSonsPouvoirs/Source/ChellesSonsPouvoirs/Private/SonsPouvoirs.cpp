@@ -224,6 +224,12 @@ void ASonsPouvoirs::ChargerReglages()
 		else if (Cle == TEXT("DelaiAtterrissage"))      DelaiAtterrissage = FMath::Max(0.2f, Nombre);
 		else if (Cle == TEXT("VitesseAtterrissageFort")) VitesseAtterrissageFort = FMath::Max(1.f, Nombre) * 100.f / 3.6f;
 		else if (Cle == TEXT("IntervalleTirs"))         IntervalleTirs = FMath::Max(0.f, Nombre);
+		else if (Cle == TEXT("VitesseMonter"))          VitesseMonter = FMath::Max(1.f, Nombre) * 100.f / 3.6f;
+		else if (Cle == TEXT("VitesseDescendre"))       VitesseDescendre = FMath::Max(1.f, Nombre) * 100.f / 3.6f;
+		else if (Cle == TEXT("PauseMonterDescendre"))   PauseMonterDescendre = FMath::Max(0.1f, Nombre);
+		else if (Cle == TEXT("AngleLooping"))           AngleLooping = FMath::Clamp(Nombre, 90.f, 720.f);
+		else if (Cle == TEXT("DureeLooping"))           DureeLooping = FMath::Max(0.5f, Nombre);
+		else if (Cle == TEXT("VitesseSupersonique"))    VitesseSupersonique = FMath::Max(1.f, Nombre) * 100.f / 3.6f;
 	}
 
 	if (Attenuation)
@@ -289,6 +295,18 @@ bool ASonsPouvoirs::Jouer(const FString& Cle, const FVector& Lieu, float Facteur
 	UGameplayStatics::PlaySoundAtLocation(this, Son, Lieu, Total, Hauteur * FacteurHauteur, 0.f, Attenuation);
 	++SonsJoues;
 	return true;
+}
+
+bool ASonsPouvoirs::JouerAvecCouches(const FString& Cle, const FVector& Lieu)
+{
+	const bool bJoue = Jouer(Cle, Lieu);
+	if (bJoue)
+	{
+		// Sons superposes (ex. souffle + boum) pour un rendu "film de super-heros"
+		Jouer(Cle + TEXT(".Couche"), Lieu);
+		Jouer(Cle + TEXT(".Couche2"), Lieu);
+	}
+	return bJoue;
 }
 
 FString ASonsPouvoirs::CleVol(bool bJetPack, const TCHAR* Action) const
@@ -516,9 +534,14 @@ void ASonsPouvoirs::SuivreVols(float DeltaSeconds, const FVector& Ecoute)
 			E.Virage = 0.f;
 			E.bGaucheArme = true;
 			E.bDroiteArme = true;
+			E.bMonterArme = true;
+			E.bDescendreArme = true;
+			E.bSuperArme = true;
+			E.RotationCumulee = 0.f;
+			E.DerniereDirection = FVector::ZeroVector;
 			if (bProche)
 			{
-				Jouer(CleVol(E.bJetPack, TEXT("Decollage")), Lieu);
+				JouerAvecCouches(CleVol(E.bJetPack, TEXT("Decollage")), Lieu);
 			}
 		}
 
@@ -582,7 +605,7 @@ void ASonsPouvoirs::SuivreVols(float DeltaSeconds, const FVector& Ecoute)
 				E.ProchainDroite = Horloge + PauseVirage;
 				if (bProche)
 				{
-					Jouer(CleVol(E.bJetPack, TEXT("VirageDroite")), Lieu);
+					JouerAvecCouches(CleVol(E.bJetPack, TEXT("VirageDroite")), Lieu);
 				}
 			}
 			else if (E.Virage < -SeuilVirage && E.bGaucheArme && Horloge >= E.ProchainGauche)
@@ -591,7 +614,7 @@ void ASonsPouvoirs::SuivreVols(float DeltaSeconds, const FVector& Ecoute)
 				E.ProchainGauche = Horloge + PauseVirage;
 				if (bProche)
 				{
-					Jouer(CleVol(E.bJetPack, TEXT("VirageGauche")), Lieu);
+					JouerAvecCouches(CleVol(E.bJetPack, TEXT("VirageGauche")), Lieu);
 				}
 			}
 			// Le virage est fini (on va de nouveau tout droit) : le prochain virage pourra sonner
@@ -602,6 +625,88 @@ void ASonsPouvoirs::SuivreVols(float DeltaSeconds, const FVector& Ecoute)
 			if (E.Virage > -SeuilVirage * 0.4f)
 			{
 				E.bGaucheArme = true;
+			}
+
+			// --- MONTER / DESCENDRE (piquer) : au moment ou ca commence
+			if (Vitesse.Z >= VitesseMonter && E.bMonterArme && Horloge >= E.ProchainVertical)
+			{
+				E.bMonterArme = false;
+				E.ProchainVertical = Horloge + PauseMonterDescendre;
+				if (bProche)
+				{
+					JouerAvecCouches(CleVol(E.bJetPack, TEXT("Monter")), Lieu);
+				}
+			}
+			else if (-Vitesse.Z >= VitesseDescendre && E.bDescendreArme && Horloge >= E.ProchainVertical)
+			{
+				E.bDescendreArme = false;
+				E.ProchainVertical = Horloge + PauseMonterDescendre;
+				if (bProche)
+				{
+					JouerAvecCouches(CleVol(E.bJetPack, TEXT("Descendre")), Lieu);
+				}
+			}
+			if (Vitesse.Z < VitesseMonter * 0.4f)
+			{
+				E.bMonterArme = true;
+			}
+			if (-Vitesse.Z < VitesseDescendre * 0.4f)
+			{
+				E.bDescendreArme = true;
+			}
+
+			// --- LOOPING : la direction du vol tourne de haut en bas (monte a la verticale, passe sur le dos, redescend)
+			const float Efface = DeltaSeconds > 0.f ? FMath::Exp(-DeltaSeconds / DureeLooping) : 1.f;
+			E.RotationCumulee *= Efface;
+			if (Vitesse.Size() >= VitesseMiniVirage)
+			{
+				const FVector Dir = Vitesse.GetSafeNormal();
+				if (!E.DerniereDirection.IsNearlyZero())
+				{
+					const FVector Avant = E.DerniereDirection;
+					const float Angle = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(Avant, Dir), -1.f, 1.f)));
+					// On ne compte que la rotation "verticale" (pas les virages a plat)
+					const float Vertical = FMath::Abs(Dir.Z - Avant.Z);
+					const float Plat = FVector2D(Dir.X - Avant.X, Dir.Y - Avant.Y).Size();
+					if (Vertical >= Plat * 0.5f)
+					{
+						E.RotationCumulee += Angle;
+					}
+				}
+				E.DerniereDirection = Dir;
+				const float Inclinaison = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(Dir.Z, -1.f, 1.f)));
+				E.PlusHautPique = FMath::Max(E.PlusHautPique * Efface, Inclinaison);
+				E.PlusBasPique = FMath::Min(E.PlusBasPique * Efface, Inclinaison);
+			}
+			else
+			{
+				E.DerniereDirection = FVector::ZeroVector;
+			}
+			if (E.RotationCumulee >= AngleLooping && E.PlusHautPique >= 55.f && E.PlusBasPique <= -25.f && Horloge >= E.ProchainLooping)
+			{
+				E.ProchainLooping = Horloge + DureeLooping;
+				E.RotationCumulee = 0.f;
+				E.PlusHautPique = 0.f;
+				E.PlusBasPique = 0.f;
+				if (bProche)
+				{
+					JouerAvecCouches(CleVol(E.bJetPack, TEXT("Looping")), Lieu);
+				}
+			}
+
+			// --- MUR DU SON : il depasse la grande vitesse (bang + souffle)
+			const float VitesseTotale = Vitesse.Size();
+			if (VitesseTotale >= VitesseSupersonique && E.bSuperArme)
+			{
+				E.bSuperArme = false;
+				if (bProche)
+				{
+					JouerAvecCouches(CleVol(E.bJetPack, TEXT("Supersonique")), Lieu);
+				}
+			}
+			else if (VitesseTotale < VitesseSupersonique * 0.7f)
+			{
+				E.bSuperArme = true;
 			}
 		}
 
@@ -617,9 +722,9 @@ void ASonsPouvoirs::SuivreVols(float DeltaSeconds, const FVector& Ecoute)
 				if (bProche)
 				{
 					const bool bFort = E.PireChute >= VitesseAtterrissageFort;
-					if (!bFort || !Jouer(CleVol(E.bJetPack, TEXT("AtterrissageFort")), Lieu))
+					if (!bFort || !JouerAvecCouches(CleVol(E.bJetPack, TEXT("AtterrissageFort")), Lieu))
 					{
-						Jouer(CleVol(E.bJetPack, TEXT("Atterrissage")), Lieu);
+						JouerAvecCouches(CleVol(E.bJetPack, TEXT("Atterrissage")), Lieu);
 					}
 				}
 			}
@@ -718,7 +823,7 @@ void ASonsPouvoirs::TraiterNouveaux()
 		if (Horloge - Dernier >= IntervalleTirs || Dernier <= 0.f)
 		{
 			Dernier = Horloge;
-			Jouer(Prefixe + TEXT(".Depart"), A->GetActorLocation());
+			JouerAvecCouches(Prefixe + TEXT(".Depart"), A->GetActorLocation());
 		}
 	}
 }
@@ -756,7 +861,7 @@ void ASonsPouvoirs::ProjectileDetruit(AActor* Acteur)
 	if (Horloge - Dernier >= IntervalleTirs || Dernier <= 0.f)
 	{
 		Dernier = Horloge;
-		Jouer(Suivi.Prefixe + TEXT(".Impact"), Lieu);
+		JouerAvecCouches(Suivi.Prefixe + TEXT(".Impact"), Lieu);
 	}
 }
 
@@ -833,11 +938,11 @@ void ASonsPouvoirs::SuivrePouvoirs()
 				{
 					if (bPionProche)
 					{
-						Jouer(Base, LieuPion);
+						JouerAvecCouches(Base, LieuPion);
 					}
 					if (i == PouvoirGel && Cible && FVector::DistSquared(Cible->GetActorLocation(), Ecoute) <= Rayon2)
 					{
-						Jouer(Base + TEXT(".Cible"), Cible->GetActorLocation());
+						JouerAvecCouches(Base + TEXT(".Cible"), Cible->GetActorLocation());
 					}
 				}
 				else if (S.Actif[i] && !bEnCours)
@@ -846,7 +951,7 @@ void ASonsPouvoirs::SuivrePouvoirs()
 					const FVector LieuFin = (i == PouvoirGel && Cible) ? Cible->GetActorLocation() : LieuPion;
 					if (FVector::DistSquared(LieuFin, Ecoute) <= Rayon2)
 					{
-						Jouer(Base + TEXT(".Fin"), LieuFin);
+						JouerAvecCouches(Base + TEXT(".Fin"), LieuFin);
 					}
 				}
 			}
@@ -900,7 +1005,7 @@ void ASonsPouvoirs::Commande(const TArray<FString>& Arguments)
 			PC->GetAudioListenerPosition(Ecoute, Devant, Droite);
 			Ecoute += Devant * 150.f;
 		}
-		const bool bOk = Jouer(Arguments[1], Ecoute);
+		const bool bOk = JouerAvecCouches(Arguments[1], Ecoute);
 		Texte = FString::Printf(TEXT("Test %s : %s"), *Arguments[1], bOk ? TEXT("joue") : TEXT("pas de son (cle inconnue, Aucun ou son introuvable)"));
 	}
 	else

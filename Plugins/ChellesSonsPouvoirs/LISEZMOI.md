@@ -12,8 +12,13 @@ Plugin C++ (Unreal 4.27) ajoute tout seul au Play. Il ne modifie aucun autre plu
 | En vol (bruit continu, plus fort avec la vitesse) | `Vol.Boucle` |
 | Virage a gauche | `Vol.VirageGauche` |
 | Virage a droite | `Vol.VirageDroite` |
+| Monter / descendre (piquer) | `Vol.Monter` / `Vol.Descendre` |
+| Looping | `Vol.Looping` |
+| Mur du son (tres grande vitesse) | `Vol.Supersonique` |
 | Atterrissage | `Vol.Atterrissage` |
 | Atterrissage fort (chute rapide) | `Vol.AtterrissageFort` |
+
+Effet cinema : chaque action peut superposer plusieurs sons avec `Nom.Couche=` et `Nom.Couche2=`.
 
 Le JetPack a ses propres cles `JetPack.xxx` (il garde son bruit de moteur du pack).
 

@@ -64,12 +64,20 @@ private:
 	float DelaiAtterrissage = 4.f;    // secondes pour toucher le sol apres la fin du vol
 	float VitesseAtterrissageFort = 1100.f; // cm/s vers le bas : atterrissage "fort"
 	float IntervalleTirs = 0.07f;     // secondes mini entre deux sons de depart du meme tir (laser tres rapide)
+	float VitesseMonter = 500.f;      // cm/s vers le haut : "monter"
+	float VitesseDescendre = 600.f;   // cm/s vers le bas : "descendre" (pique)
+	float PauseMonterDescendre = 1.5f;
+	float AngleLooping = 280.f;       // degres de rotation (de haut en bas) pour un looping
+	float DureeLooping = 3.f;         // ... en moins de ces secondes
+	float VitesseSupersonique = 3333.f; // cm/s (120 km/h) : passage du "mur du son"
 
 	void ChargerReglages();
 	FString CheminReglages() const;
 	USoundBase* SonPour(const FString& Cle, float& OutVolume, float& OutHauteur);
 	/** Joue le son de la cle a cet endroit. Faux si la cle n'a pas de son. */
 	bool Jouer(const FString& Cle, const FVector& Lieu, float FacteurVolume = 1.f, float FacteurHauteur = 1.f);
+	/** Joue le son, puis ses couches ("Cle.Couche", "Cle.Couche2") pour un effet cinema. */
+	bool JouerAvecCouches(const FString& Cle, const FVector& Lieu);
 	/** Cle "JetPack.Decollage" absente du .txt -> on prend "Vol.Decollage". */
 	FString CleVol(bool bJetPack, const TCHAR* Action) const;
 	float LireVolumeMenu() const;
@@ -99,6 +107,16 @@ private:
 		bool bGaucheArme = true;       // repasse a vrai quand le virage est fini
 		bool bDroiteArme = true;
 		bool bJetPack = false;
+		// monter / descendre / looping / mur du son
+		bool bMonterArme = true;
+		bool bDescendreArme = true;
+		float ProchainVertical = 0.f;
+		FVector DerniereDirection = FVector::ZeroVector;
+		float RotationCumulee = 0.f;   // degres, s'efface en DureeLooping secondes
+		float PlusHautPique = 0.f;     // inclinaison maxi vers le haut pendant la rotation
+		float PlusBasPique = 0.f;
+		float ProchainLooping = 0.f;
+		bool bSuperArme = true;
 		TWeakObjectPtr<UAudioComponent> Boucle;
 		float VolumeBoucle = 1.f;
 		float HauteurBoucle = 1.f;

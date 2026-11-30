@@ -9,6 +9,8 @@
 #   volume  : 1 = normal, 0.5 = moitie, 1.5 = plus fort
 #   hauteur : 1 = normal, 0.8 = plus grave, 1.3 = plus aigu
 #   Aucun   : pas de son pour cette action
+# Effet "film de super-heros" : on peut SUPERPOSER des sons sur une action en ajoutant
+#   Nom.Couche=...  et  Nom.Couche2=...   (ex. un grand souffle + un boum grave)
 
 # Oui = sons actifs, Non = le plugin ne fait rien
 Actif=Oui
@@ -37,23 +39,52 @@ DelaiAtterrissage=4
 # Vitesse de chute (km/h) a partir de laquelle on joue l'atterrissage FORT (super-heros qui s'ecrase au sol)
 VitesseAtterrissageFort=40
 
+# ---- Monter / descendre / looping / mur du son ----
+# Vitesse (km/h) vers le haut a partir de laquelle on entend "monter"
+VitesseMonter=18
+# Vitesse (km/h) vers le bas a partir de laquelle on entend "descendre" (piquer)
+VitesseDescendre=22
+# Secondes minimum entre deux sons monter / descendre
+PauseMonterDescendre=1.5
+# Looping : rotation (degres) de haut en bas en moins de DureeLooping secondes
+AngleLooping=280
+DureeLooping=3
+# Vitesse (km/h) du passage du "mur du son" (bang quand on va tres vite)
+VitesseSupersonique=120
+
 # Secondes minimum entre deux sons du meme tir (le laser tire tres vite)
 IntervalleTirs=0.07
 
 # =====================================================================
 #  VOL : ENVOL des pouvoirs, Spider / PANTERA / super-heros, vol de la roue TAB
 # =====================================================================
-Vol.Decollage=/Game/SuperPowers/Powers/Speedster/SFX/Cue/WindGust_Cue | 0.9 | 1.0
-# Bruit continu pendant tout le vol (suit le personnage)
+# Decollage : grand souffle + rafale de vent
+Vol.Decollage=/Game/SuperPowers/Powers/Speedster/SFX/Cue/WindGust_Cue | 1.0 | 0.9
+Vol.Decollage.Couche=/Game/Audio/Camera/Camera_Cine_Pullout_Gust_Cue | 0.8 | 1.0
+Vol.Decollage.Couche2=/Game/SuperPowers/Powers/Super/SFX/Cue/ShockWave_Cue | 0.35 | 1.3
+# Bruit continu pendant tout le vol (suit le personnage, monte avec la vitesse)
 Vol.Boucle=/Game/SuperPowers/Powers/Super/SFX/Cue/Flying_Cue | 0.55 | 1.0
-Vol.VirageGauche=/Game/Audio/SoundFX/Whoosh2_Cue | 0.8 | 0.95
-Vol.VirageDroite=/Game/Audio/SoundFX/Whoosh3_Cue | 0.8 | 1.1
+# Virages : passage rapide "vvvouuuch" (gauche et droite differents)
+Vol.VirageGauche=/Game/Audio/Camera/Camera_Pass_Fast_Cue | 0.8 | 0.95
+Vol.VirageDroite=/Game/Audio/Camera/Camera_Pass_Med_Cue | 0.8 | 1.05
+# Monter vers le ciel / piquer vers le sol
+Vol.Monter=/Game/Audio/Camera/Cam_Pullout_Whoosh01_Cue | 0.8 | 1.1
+Vol.Descendre=/Game/Audio/Camera/Cam_Whoosh_Long_Cue | 0.8 | 0.85
+# Looping
+Vol.Looping=/Game/Audio/Camera/Camera_Pass_Long_Cue | 0.9 | 1.0
+Vol.Looping.Couche=/Game/Audio/SoundFX/Whoosh3_Cue | 0.6 | 0.8
+# Mur du son : bang + souffle
+Vol.Supersonique=/Game/SuperPowers/Powers/Super/SFX/Cue/ShockWave_Cue | 0.9 | 1.0
+Vol.Supersonique.Couche=/Game/SuperPowers/Powers/Speedster/SFX/Cue/WindGust_Cue | 0.6 | 0.8
+# Atterrissage normal, et fort (super-heros qui s'ecrase au sol : onde de choc + boum grave)
 Vol.Atterrissage=/Game/Sounds/CarPhysics/Mono/ImpactLand_Generic_Cue | 0.7 | 1.2
-Vol.AtterrissageFort=/Game/SuperPowers/Powers/Super/SFX/Cue/ShockWave_Cue | 0.8 | 1.0
+Vol.Atterrissage.Couche=/Game/Audio/SoundFX/Whoosh2_Cue | 0.4 | 0.8
+Vol.AtterrissageFort=/Game/SuperPowers/Powers/Super/SFX/Cue/ShockWave_Cue | 0.9 | 0.9
+Vol.AtterrissageFort.Couche=/Game/StarterContent/Audio/Explosion_Cue | 0.35 | 0.6
 
 # =====================================================================
 #  JETPACK (il a deja son bruit de moteur : ici on ajoute le reste)
-#  Une ligne JetPack.xxx supprimee = on utilise le son Vol.xxx a la place
+#  Une ligne JetPack.xxx absente = on utilise le son Vol.xxx (monter, descendre, looping, mur du son...)
 # =====================================================================
 JetPack.Decollage=/Game/Jet_Packs/Audio/Twin_Fan_Start_Cue | 0.9 | 1.0
 JetPack.Boucle=/Game/Jet_Packs/Audio/Whistling_Wind_Loop_Cue | 0.35 | 1.0
