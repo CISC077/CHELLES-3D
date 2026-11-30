@@ -667,8 +667,8 @@ void ASonsPouvoirs::SuivreVols(float DeltaSeconds, const FVector& Ecoute)
 					const float Angle = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(Avant, Dir), -1.f, 1.f)));
 					// On ne compte que la rotation "verticale" (pas les virages a plat)
 					const float Vertical = FMath::Abs(Dir.Z - Avant.Z);
-					const float Plat = FVector2D(Dir.X - Avant.X, Dir.Y - Avant.Y).Size();
-					if (Vertical >= Plat * 0.5f)
+					const float ChangementAPlat = FVector2D(Dir.X - Avant.X, Dir.Y - Avant.Y).Size();
+					if (Vertical >= ChangementAPlat * 0.5f)
 					{
 						E.RotationCumulee += Angle;
 					}
