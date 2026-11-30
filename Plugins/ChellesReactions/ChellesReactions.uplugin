@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Chelles Reactions aux tirs",
+	"Description": "Toutes les armes rendent le monde reactif : un passant touche est blesse, tombe puis se releve en colere (il ne meurt jamais). Un vehicule touche fume, prend feu au 2e tir, brule de plus en plus puis explose (reaction en chaine). Solo et multijoueur. Reglages dans Reactions.txt. Retirable sans toucher au reste du projet.",
+	"Category": "Chelles 3D",
+	"CreatedBy": "CHELLES 3D",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "ChellesReactions",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}
