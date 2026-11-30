@@ -153,7 +153,7 @@ namespace
 		}
 	}
 
-	bool Soigner(APawn* Pion)
+	bool SurvieSoigner(APawn* Pion)
 	{
 		FNumericProperty* Vie = SurvieNombre(Pion, { TEXT("HealthCurrent"), TEXT("Health"), TEXT("CurrentHealth"), TEXT("Vie"), TEXT("HP") });
 		if (!Vie)
@@ -171,7 +171,7 @@ namespace
 		return true;
 	}
 
-	bool Proteger(APawn* Pion, int32 Quantite)
+	bool SurvieProteger(APawn* Pion, int32 Quantite)
 	{
 		if (Quantite <= 0)
 		{
@@ -197,7 +197,7 @@ namespace
 		return true;
 	}
 
-	void AjouterArsenal(APawn* Pion, const TCHAR* Propriete, int32 Quantite)
+	void SurvieAjouterArsenal(APawn* Pion, const TCHAR* Propriete, int32 Quantite)
 	{
 		APlayerController* PC = Pion ? Cast<APlayerController>(Pion->GetController()) : nullptr;
 		UWorld* W = Pion ? Pion->GetWorld() : nullptr;
@@ -220,7 +220,7 @@ namespace
 	}
 
 	/** Appelle une fonction d'un autre plugin par son nom (sans dependance). Renvoie true si trouvee. */
-	bool AppelerParNom(UWorld* W, const TCHAR* Classe, const TCHAR* Fonction, TFunctionRef<void(UFunction*, uint8*)> Remplir)
+	bool SurvieAppelerParNom(UWorld* W, const TCHAR* Classe, const TCHAR* Fonction, TFunctionRef<void(UFunction*, uint8*)> Remplir)
 	{
 		if (!W)
 		{
@@ -254,12 +254,12 @@ namespace
 		return false;
 	}
 
-	bool EstJoueur(const APawn* Pion)
+	bool SurvieEstJoueur(const APawn* Pion)
 	{
 		return Pion && Pion->GetPlayerState() && !Pion->GetPlayerState()->IsABot();
 	}
 
-	UStaticMesh* ModeleCaisse()
+	UStaticMesh* SurvieModeleCaisse()
 	{
 		static TWeakObjectPtr<UStaticMesh> Cache;
 		static FString CheminCache;
@@ -282,7 +282,7 @@ namespace
 	}
 
 	/** Le sol touche est-il une route (ou de l'eau) ? On regarde les noms de l'objet, du modele et de la matiere. */
-	bool SolInterdit(const FHitResult& Sol)
+	bool SurvieSolInterdit(const FHitResult& Sol)
 	{
 		const TArray<FString>& Mots = FReglagesCaissesSurvie::Lire().Interdits;
 		if (Mots.Num() == 0)
@@ -428,7 +428,7 @@ void ACaisseSurvie::Habiller()
 	// Le centre de l'acteur est 60 cm au-dessus du sol : on pose le bas de la caisse sur le sol.
 	const FReglagesCaissesSurvie& R = FReglagesCaissesSurvie::Lire();
 	float Haut = 60.f; // hauteur de la caisse (cm)
-	if (UStaticMesh* M = ModeleCaisse())
+	if (UStaticMesh* M = SurvieModeleCaisse())
 	{
 		const FBox Boite = M->GetBoundingBox();
 		const FVector Dim = Boite.GetSize();
@@ -467,11 +467,11 @@ FString ACaisseSurvie::Donner(APawn* Pion, bool bServeur)
 {
 	const FReglagesCaissesSurvie& R = FReglagesCaissesSurvie::Lire();
 	TArray<FString> Gains;
-	if (R.bVie && Soigner(Pion))
+	if (R.bVie && SurvieSoigner(Pion))
 	{
 		Gains.Add(TEXT("VIE AU MAX"));
 	}
-	if (Proteger(Pion, R.Bouclier))
+	if (SurvieProteger(Pion, R.Bouclier))
 	{
 		Gains.Add(FString::Printf(TEXT("BOUCLIER +%d"), R.Bouclier));
 	}
@@ -480,8 +480,8 @@ FString ACaisseSurvie::Donner(APawn* Pion, bool bServeur)
 		const int32 N = ACaisseMunitions::RemplirArmes(Pion);
 		if (bServeur)
 		{
-			AjouterArsenal(Pion, TEXT("ChargeFlammes"), R.Flammes);
-			AjouterArsenal(Pion, TEXT("ChargeMitrailleuse"), R.Mitrailleuse);
+			SurvieAjouterArsenal(Pion, TEXT("ChargeFlammes"), R.Flammes);
+			SurvieAjouterArsenal(Pion, TEXT("ChargeMitrailleuse"), R.Mitrailleuse);
 		}
 		if (N > 0 || R.Flammes > 0 || R.Mitrailleuse > 0)
 		{
@@ -492,7 +492,7 @@ FString ACaisseSurvie::Donner(APawn* Pion, bool bServeur)
 	if (bServeur && R.KitsSurvie > 0)
 	{
 		const int32 Kits = R.KitsSurvie;
-		const bool bPvP = AppelerParNom(GetWorld(), TEXT("PvPChelles"), TEXT("AjouterKitsSurvie"), [Pion, Kits](UFunction* F, uint8* Params)
+		const bool bPvP = SurvieAppelerParNom(GetWorld(), TEXT("PvPChelles"), TEXT("AjouterKitsSurvie"), [Pion, Kits](UFunction* F, uint8* Params)
 		{
 			if (FObjectPropertyBase* PJ = CastField<FObjectPropertyBase>(F->FindPropertyByName(TEXT("Joueur"))))
 			{
@@ -512,7 +512,7 @@ FString ACaisseSurvie::Donner(APawn* Pion, bool bServeur)
 	if (R.XP > 0 && Pion->IsLocallyControlled())
 	{
 		const int32 XP = R.XP;
-		if (AppelerParNom(GetWorld(), TEXT("PouvoirsChelles"), TEXT("GagnerXPBonus"), [XP](UFunction* F, uint8* Params)
+		if (SurvieAppelerParNom(GetWorld(), TEXT("PouvoirsChelles"), TEXT("GagnerXPBonus"), [XP](UFunction* F, uint8* Params)
 		{
 			if (FIntProperty* PQ = CastField<FIntProperty>(F->FindPropertyByName(TEXT("Quantite"))))
 			{
@@ -534,7 +534,7 @@ FString ACaisseSurvie::Donner(APawn* Pion, bool bServeur)
 void ACaisseSurvie::AuContact(UPrimitiveComponent* Composant, AActor* Autre, UPrimitiveComponent* AutreComposant, int32 Index, bool bBalayage, const FHitResult& Impact)
 {
 	APawn* Pion = Cast<APawn>(Autre);
-	if (bVide || !EstJoueur(Pion))
+	if (bVide || !SurvieEstJoueur(Pion))
 	{
 		return;
 	}
@@ -597,7 +597,7 @@ void ACaisseSurvie::MontrerEtat()
 	const bool bVisible = !bVide;
 	const FReglagesCaissesSurvie& R = FReglagesCaissesSurvie::Lire();
 	Caisse->SetVisibility(bVisible, false);
-	Bande->SetVisibility(bVisible && ModeleCaisse() == nullptr);
+	Bande->SetVisibility(bVisible && SurvieModeleCaisse() == nullptr);
 	Texte->SetVisibility(bVisible);
 	Texte2->SetVisibility(bVisible);
 	Lumiere->SetVisibility(bVisible && R.bLumiere);
@@ -629,16 +629,16 @@ void ACaisseSurvie::Aviser(const FString& Message) const
 // ---------------------------------------------------------------------------
 namespace
 {
-	struct FDepartsJoueurs
+	struct FSurvieDeparts
 	{
 		FVector Centre = FVector::ZeroVector;
 		float ZMoyen = 0.f;
 		bool bTrouve = false;
 	};
 
-	FDepartsJoueurs LireDeparts(UWorld* W)
+	FSurvieDeparts SurvieLireDeparts(UWorld* W)
 	{
-		FDepartsJoueurs D;
+		FSurvieDeparts D;
 		int32 N = 0;
 		for (TActorIterator<APlayerStart> It(W); It; ++It)
 		{
@@ -663,14 +663,14 @@ namespace
 	}
 
 	/** Pose au sol sous un point. Refuse pentes, routes et eau. */
-	bool SolSous(UWorld* W, const FVector& Point, FVector& Sol, const FCollisionQueryParams& Params)
+	bool SurvieSolSous(UWorld* W, const FVector& Point, FVector& Sol, const FCollisionQueryParams& Params)
 	{
 		FHitResult Impact;
 		if (!W->LineTraceSingleByChannel(Impact, Point + FVector(0.f, 0.f, 200.f), Point - FVector(0.f, 0.f, 500.f), ECC_Visibility, Params))
 		{
 			return false;
 		}
-		if (Impact.ImpactNormal.Z < 0.85f || SolInterdit(Impact))
+		if (Impact.ImpactNormal.Z < 0.85f || SurvieSolInterdit(Impact))
 		{
 			return false;
 		}
@@ -679,7 +679,7 @@ namespace
 	}
 
 	/** Cherche un mur (objet haut d'au moins 3 m) a moins de 6 m et se colle a 90 cm devant lui. */
-	bool VersUnMur(UWorld* W, FVector& Lieu, const FCollisionQueryParams& Params)
+	bool SurvieVersUnMur(UWorld* W, FVector& Lieu, const FCollisionQueryParams& Params)
 	{
 		const FVector Depart = Lieu + FVector(0.f, 0.f, 100.f);
 		float Meilleur = TNumericLimits<float>::Max();
@@ -704,7 +704,7 @@ namespace
 		}
 		const FVector Normale = FVector(Choisi.ImpactNormal.X, Choisi.ImpactNormal.Y, 0.f).GetSafeNormal();
 		FVector Sol;
-		if (!SolSous(W, Choisi.ImpactPoint + Normale * 90.f - FVector(0.f, 0.f, 100.f), Sol, Params))
+		if (!SurvieSolSous(W, Choisi.ImpactPoint + Normale * 90.f - FVector(0.f, 0.f, 100.f), Sol, Params))
 		{
 			return false;
 		}
@@ -713,7 +713,7 @@ namespace
 	}
 
 	/** Place libre : rien dans la caisse, pas de plafond juste au-dessus, loin des autres caisses. */
-	bool PlaceLibre(UWorld* W, const FVector& Sol, float ZMoyen, const AActor* Ignorer, const FCollisionQueryParams& Params)
+	bool SurviePlaceLibre(UWorld* W, const FVector& Sol, float ZMoyen, const AActor* Ignorer, const FCollisionQueryParams& Params)
 	{
 		const FReglagesCaissesSurvie& R = FReglagesCaissesSurvie::Lire();
 		if (Sol.Z > ZMoyen + R.HauteurMax)
@@ -757,7 +757,7 @@ bool ACaissesSurvieGestion::TrouverEndroit(UWorld* W, FVector& Sortie, const AAc
 		return false;
 	}
 	const FReglagesCaissesSurvie& R = FReglagesCaissesSurvie::Lire();
-	const FDepartsJoueurs D = LireDeparts(W);
+	const FSurvieDeparts D = SurvieLireDeparts(W);
 	if (!D.bTrouve)
 	{
 		return false;
@@ -793,17 +793,17 @@ bool ACaissesSurvieGestion::TrouverEndroit(UWorld* W, FVector& Sortie, const AAc
 			Lieu = Sol.ImpactPoint;
 		}
 		FVector Sol;
-		if (!SolSous(W, Lieu, Sol, Params))
+		if (!SurvieSolSous(W, Lieu, Sol, Params))
 		{
 			continue;
 		}
 		// La plupart des caisses au pied des murs (trottoirs), les autres dans les parcs / places
 		const bool bVeutMur = FMath::RandRange(0, 99) < R.PourcentMurs;
-		if (bVeutMur && !VersUnMur(W, Sol, Params) && t < 40)
+		if (bVeutMur && !SurvieVersUnMur(W, Sol, Params) && t < 40)
 		{
 			continue;
 		}
-		if (!PlaceLibre(W, Sol, D.ZMoyen, Ignorer, Params))
+		if (!SurviePlaceLibre(W, Sol, D.ZMoyen, Ignorer, Params))
 		{
 			continue;
 		}
@@ -885,7 +885,7 @@ int32 ACaissesSurvieGestion::Poser()
 		}
 	}
 	UE_LOG(LogTemp, Log, TEXT("[CaissesSurvie] %d caisse(s) BONUS SURVIE posee(s) : %d au hasard + %d a la main (%.0f ms, modele %s)."),
-		Hasard + Fixes, Hasard, Fixes, (FPlatformTime::Seconds() - Debut) * 1000.0, ModeleCaisse() ? *R.Modele : TEXT("caisse en bois"));
+		Hasard + Fixes, Hasard, Fixes, (FPlatformTime::Seconds() - Debut) * 1000.0, SurvieModeleCaisse() ? *R.Modele : TEXT("caisse en bois"));
 	return Hasard + Fixes;
 }
 
