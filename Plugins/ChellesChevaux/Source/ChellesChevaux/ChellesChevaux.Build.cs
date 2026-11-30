@@ -12,7 +12,9 @@ public class ChellesChevaux : ModuleRules
 			"Core",
 			"CoreUObject",
 			"Engine",
-			"InputCore"
+			"InputCore",
+			"Slate",
+			"SlateCore"
 		});
 	}
 }
