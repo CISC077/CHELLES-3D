@@ -11,6 +11,7 @@
 #include "SonArsenalChelles.h"
 
 #include "Camera/CameraComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/AudioComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
@@ -568,6 +569,56 @@ void AArsenalChelles::PlacerVue(APawn* Pion)
 			break;
 		}
 	}
+	// 3e personne (camera loin de la tete, derriere le personnage) : l'arme va dans la main droite,
+	// sinon elle restait collee a la camera, donc DERRIERE le joueur (bug du 30/11).
+	{
+		FVector Oeil = Pion->GetPawnViewLocation();
+		FVector PointDeVue = Oeil;
+		if (Camera)
+		{
+			PointDeVue = Camera->GetComponentLocation();
+		}
+		else if (APlayerController* PCVue = Cast<APlayerController>(Pion->GetController()))
+		{
+			FRotator Ignore;
+			PCVue->GetPlayerViewPoint(PointDeVue, Ignore);
+		}
+		if (FVector::Dist(PointDeVue, Oeil) > 80.f)
+		{
+			static const FName Os[] = { FName(TEXT("weapon_r")), FName(TEXT("hand_r")), FName(TEXT("Hand_R")), FName(TEXT("RightHand")),
+				FName(TEXT("r_hand")), FName(TEXT("mixamorig:RightHand")), FName(TEXT("Bip001-R-Hand")) };
+			TInlineComponentArray<USkeletalMeshComponent*> Corps;
+			Pion->GetComponents(Corps);
+			if (ACharacter* Perso = Cast<ACharacter>(Pion))
+			{
+				if (USkeletalMeshComponent* Principal = Perso->GetMesh())
+				{
+					Corps.Remove(Principal);
+					Corps.Insert(Principal, 0); // le corps du personnage d'abord (pas les bras 1re personne)
+				}
+			}
+			for (USkeletalMeshComponent* M : Corps)
+			{
+				if (!M || !M->IsVisible() || !M->SkeletalMesh)
+				{
+					continue;
+				}
+				for (const FName& Nom : Os)
+				{
+					if (M->DoesSocketExist(Nom))
+					{
+						if (Vue->GetRootComponent()->GetAttachParent())
+						{
+							Vue->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+						}
+						Vue->SuivreMain(M, Nom, Pion->GetController());
+						return;
+					}
+				}
+			}
+		}
+	}
+	Vue->ArreterMain();
 	if (Camera)
 	{
 		if (Vue->GetRootComponent()->GetAttachParent() != Camera)
