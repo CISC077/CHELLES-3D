@@ -1,0 +1,84 @@
+# ===========================================================================
+# CHELLES 3D - CAISSES "BONUS SURVIE" (30/11/2026)
+# Des caisses SM_box sont posees un peu partout au lancement de la partie
+# (trottoirs au pied des murs, parcs, places). Jamais sur les routes, jamais
+# dans les murs, jamais sur les toits. La carte Rachid n'est PAS modifiee.
+# Marche en solo, en multijoueur et sur le serveur VPS (c'est le serveur qui pose).
+#
+# Passer sur une caisse = vie au max + bouclier + munitions + kit de survie + XP.
+# La caisse disparait puis revient apres "Attente" secondes (ailleurs si Bouger=Oui).
+#
+# Console (touche au-dessus de Tab) :
+#   Chelles.CaissesSurvie Nombre    combien de caisses
+#   Chelles.CaissesSurvie Liste     ou sont-elles (dans le journal)
+#   Chelles.CaissesSurvie Reposer   les reposer ailleurs
+#   Chelles.CaissesSurvie Relire    relire ce fichier
+#   Chelles.CaissesSurvie Ici       pose une caisse devant vous ET la garde ici
+#                                   pour toujours (ajoute une ligne Place= en bas)
+# Apres une modification de ce fichier : relancer la partie (pas besoin de recompiler).
+# ===========================================================================
+
+# Oui = caisses actives, Non = aucune caisse
+CaissesSurvie=Oui
+
+# Nombre de caisses posees au hasard
+Nombre=30
+
+# Secondes avant que la caisse revienne
+Attente=90
+
+# Oui = la caisse revient a un autre endroit (Non = toujours au meme endroit)
+Bouger=Oui
+
+# ---------------------------------------------------------------------------
+# PLACEMENT (distances en metres)
+# ---------------------------------------------------------------------------
+# 0 = toute la carte. Sinon rayon autour des points de depart des joueurs.
+Rayon=0
+# Distance minimum entre deux caisses bonus
+Ecart=30
+# Distance minimum avec les caisses de MUNITIONS
+EcartMunitions=8
+# Plus haut que ca au-dessus des points de depart = toit, refuse
+HauteurMax=10
+# Pourcentage de caisses posees au pied d'un mur (trottoirs). Le reste : parcs, places.
+PourcentMurs=70
+# Le sol est refuse si son nom ou sa matiere contient un de ces mots (routes, eau).
+# Si trop peu de caisses apparaissent, videz la ligne : Interdits=
+Interdits=road,route,asphalt,chaussee,highway,street_tile,crosswalk,water
+
+# ---------------------------------------------------------------------------
+# APPARENCE
+# ---------------------------------------------------------------------------
+# Modele de la caisse. Rempli tout seul par INSTALLER_CAISSES_SURVIE.bat
+# (il cherche SM_box dans Content). Vide = caisse en bois avec une bande verte.
+Modele=
+# Taille de la caisse en centimetres (plus grand cote). 0 = taille d'origine du modele.
+Taille=80
+# Petite lumiere verte au-dessus (pratique la nuit)
+Lumiere=Oui
+# Son quand on prend la caisse (chemin d'un son Unreal, vide = aucun)
+Son=
+
+# ---------------------------------------------------------------------------
+# CE QUE DONNE LA CAISSE
+# ---------------------------------------------------------------------------
+# Vie remise au maximum
+Vie=Oui
+# Bouclier en plus (si le personnage a un bouclier), 0 = rien
+Bouclier=50
+# Munitions pleines pour les armes du soldat
+Munitions=Oui
+# En plus pour le lance-flammes et la mitrailleuse (armes lourdes)
+Flammes=40
+Mitrailleuse=60
+# Kits de survie du PvP (touche Y pour le jeter sur un ami a terre), 0 = rien
+KitsSurvie=1
+# XP gagnee, 0 = rien
+XP=10
+
+# ---------------------------------------------------------------------------
+# PLACES CHOISIES A LA MAIN (en plus des caisses au hasard)
+# Une ligne par caisse : Place=X,Y,Z (en centimetres, comme dans Unreal).
+# Le plus simple : en jeu, allez a l'endroit voulu et tapez  Chelles.CaissesSurvie Ici
+# ---------------------------------------------------------------------------
