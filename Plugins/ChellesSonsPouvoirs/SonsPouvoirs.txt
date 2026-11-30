@@ -1,0 +1,123 @@
+# CHELLES 3D - Reglages des sons du VOL et des POUVOIRS / TIRS FUTURISTES
+# Modifiez avec le Bloc-notes puis relancez le jeu (ou console touche ² : Chelles.SonsPouvoirs Relire).
+# Pas besoin de recompiler. Les lignes qui commencent par # sont des commentaires.
+#
+# Pour ECOUTER un son en jeu : console touche ²  ->  Chelles.SonsPouvoirs Test Vol.Decollage
+#
+# Chaque son s'ecrit :   Nom=chemin du son | volume | hauteur
+#   chemin  : clic droit sur un son dans le Content Browser > Copy Reference, collez (ou juste /Game/...)
+#   volume  : 1 = normal, 0.5 = moitie, 1.5 = plus fort
+#   hauteur : 1 = normal, 0.8 = plus grave, 1.3 = plus aigu
+#   Aucun   : pas de son pour cette action
+# Effet "film de super-heros" : on peut SUPERPOSER des sons sur une action en ajoutant
+#   Nom.Couche=...  et  Nom.Couche2=...   (ex. un grand souffle + un boum grave)
+
+# Oui = sons actifs, Non = le plugin ne fait rien
+Actif=Oui
+
+# Volume general de tous ces sons (en plus du curseur OPTIONS > AUDIO > EFFETS du menu)
+Volume=1.0
+
+# Distance (en metres) a laquelle on entend encore quelqu'un voler ou tirer
+Distance=60
+# Nombre maximum de "bruits de vol" entendus en meme temps (les plus proches). Plus = plus lourd pour le PC.
+BouclesMax=6
+# Oui = aussi les ennemis / personnages non joueurs qui volent. Non = seulement les joueurs.
+VolPourTous=Oui
+
+# ---- Detection des virages en vol ----
+# Vitesse de rotation (degres par seconde) a partir de laquelle c'est un virage. Plus petit = virages plus souvent entendus.
+SeuilVirage=75
+# Secondes minimum entre deux sons de virage du meme cote
+PauseVirage=1.2
+# Vitesse minimum (km/h) pour entendre un virage (sur place, tourner la camera ne fait pas de bruit)
+VitesseMiniVirage=11
+# Vitesse (km/h) ou le bruit "en vol" est a son volume normal : plus vite = plus fort et plus aigu
+VitesseReference=54
+# Secondes pour toucher le sol apres la fin du vol (sinon pas de son d'atterrissage)
+DelaiAtterrissage=4
+# Vitesse de chute (km/h) a partir de laquelle on joue l'atterrissage FORT (super-heros qui s'ecrase au sol)
+VitesseAtterrissageFort=40
+
+# ---- Monter / descendre / looping / mur du son ----
+# Vitesse (km/h) vers le haut a partir de laquelle on entend "monter"
+VitesseMonter=18
+# Vitesse (km/h) vers le bas a partir de laquelle on entend "descendre" (piquer)
+VitesseDescendre=22
+# Secondes minimum entre deux sons monter / descendre
+PauseMonterDescendre=1.5
+# Looping : rotation (degres) de haut en bas en moins de DureeLooping secondes
+AngleLooping=280
+DureeLooping=3
+# Vitesse (km/h) du passage du "mur du son" (bang quand on va tres vite)
+VitesseSupersonique=120
+
+# Secondes minimum entre deux sons du meme tir (le laser tire tres vite)
+IntervalleTirs=0.07
+
+# =====================================================================
+#  VOL : ENVOL des pouvoirs, Spider / PANTERA / super-heros, vol de la roue TAB
+# =====================================================================
+# Decollage : grand souffle + rafale de vent
+Vol.Decollage=/Game/SuperPowers/Powers/Speedster/SFX/Cue/WindGust_Cue | 1.0 | 0.9
+Vol.Decollage.Couche=/Game/Audio/Camera/Camera_Cine_Pullout_Gust_Cue | 0.8 | 1.0
+Vol.Decollage.Couche2=/Game/SuperPowers/Powers/Super/SFX/Cue/ShockWave_Cue | 0.35 | 1.3
+# Bruit continu pendant tout le vol (suit le personnage, monte avec la vitesse)
+Vol.Boucle=/Game/SuperPowers/Powers/Super/SFX/Cue/Flying_Cue | 0.55 | 1.0
+# Virages : passage rapide "vvvouuuch" (gauche et droite differents)
+Vol.VirageGauche=/Game/Audio/Camera/Camera_Pass_Fast_Cue | 0.8 | 0.95
+Vol.VirageDroite=/Game/Audio/Camera/Camera_Pass_Med_Cue | 0.8 | 1.05
+# Monter vers le ciel / piquer vers le sol
+Vol.Monter=/Game/Audio/Camera/Cam_Pullout_Whoosh01_Cue | 0.8 | 1.1
+Vol.Descendre=/Game/Audio/Camera/Cam_Whoosh_Long_Cue | 0.8 | 0.85
+# Looping
+Vol.Looping=/Game/Audio/Camera/Camera_Pass_Long_Cue | 0.9 | 1.0
+Vol.Looping.Couche=/Game/Audio/SoundFX/Whoosh3_Cue | 0.6 | 0.8
+# Mur du son : bang + souffle
+Vol.Supersonique=/Game/SuperPowers/Powers/Super/SFX/Cue/ShockWave_Cue | 0.9 | 1.0
+Vol.Supersonique.Couche=/Game/SuperPowers/Powers/Speedster/SFX/Cue/WindGust_Cue | 0.6 | 0.8
+# Atterrissage normal, et fort (super-heros qui s'ecrase au sol : onde de choc + boum grave)
+Vol.Atterrissage=/Game/Sounds/CarPhysics/Mono/ImpactLand_Generic_Cue | 0.7 | 1.2
+Vol.Atterrissage.Couche=/Game/Audio/SoundFX/Whoosh2_Cue | 0.4 | 0.8
+Vol.AtterrissageFort=/Game/SuperPowers/Powers/Super/SFX/Cue/ShockWave_Cue | 0.9 | 0.9
+Vol.AtterrissageFort.Couche=/Game/StarterContent/Audio/Explosion_Cue | 0.35 | 0.6
+
+# =====================================================================
+#  JETPACK (il a deja son bruit de moteur : ici on ajoute le reste)
+#  Une ligne JetPack.xxx absente = on utilise le son Vol.xxx (monter, descendre, looping, mur du son...)
+# =====================================================================
+JetPack.Decollage=/Game/Jet_Packs/Audio/Twin_Fan_Start_Cue | 0.9 | 1.0
+JetPack.Boucle=/Game/Jet_Packs/Audio/Whistling_Wind_Loop_Cue | 0.35 | 1.0
+JetPack.VirageGauche=/Game/Audio/Camera/Cam_Whoosh_Short_Cue | 0.6 | 0.9
+JetPack.VirageDroite=/Game/Audio/Camera/Cam_Whoosh_Short_Cue | 0.6 | 1.15
+JetPack.Atterrissage=/Game/Sounds/CarPhysics/Mono/ImpactLand_Generic_Cue | 0.8 | 0.9
+JetPack.AtterrissageFort=/Game/Sounds/CarPhysics/Mono/ImpactObstacle_Generic_Cue | 0.8 | 1.0
+
+# =====================================================================
+#  TIRS SPECIAUX des armes (touche O) et FLASH ELECTRIQUE (touche X)
+#  .Depart = quand le tir part   .Impact = quand il touche
+# =====================================================================
+Laser.Depart=/Game/SuperPowers/Powers/Speedster/SFX/Cue/RaysProjectile_Cue | 0.5 | 1.4
+Laser.Impact=/Game/MagicModule/SFX/CUE/CUE_LightingSparks | 0.4 | 1.6
+Feu.Depart=/Game/MagicModule/SFX/CUE/CUE_FireballCast | 0.8 | 1.0
+Feu.Impact=/Game/MagicModule/SFX/CUE/CUE_FireballHit | 0.9 | 1.0
+Glace.Depart=/Game/MagicModule/SFX/CUE/CUE_Drain | 0.7 | 1.5
+Glace.Impact=/Game/StarterContent/Audio/Collapse_Cue | 0.6 | 1.8
+Foudre.Depart=/Game/SuperPowers/Powers/Speedster/SFX/Cue/ThrowLightning_Cue | 0.8 | 1.0
+Foudre.Impact=/Game/SuperPowers/Powers/Speedster/SFX/Cue/LightningBurst_Cue | 0.8 | 1.0
+
+# =====================================================================
+#  POUVOIRS (touche J)
+# =====================================================================
+Pouvoir.BouleDeFeu.Depart=/Game/SuperPowers/Powers/Flame/SFX/Cue/FlameProjectile_Cue | 0.8 | 1.0
+Pouvoir.BouleDeFeu.Impact=/Game/SuperPowers/Powers/Flame/SFX/Cue/Explosion_Cue | 0.6 | 1.0
+# EFFET VERRE (invisible) : quand on disparait, puis quand on reapparait
+Pouvoir.Verre=/Game/SuperPowers/Powers/Force/SFX/Cue/Materialization-Force_Cue | 0.8 | 1.0
+Pouvoir.Verre.Fin=/Game/SuperPowers/Powers/Force/SFX/Cue/LosingForce_Cue | 0.7 | 1.0
+# CAMELEON (changer d'apparence)
+Pouvoir.Cameleon=/Game/MagicModule/SFX/CUE/CUE_Teleport | 0.8 | 1.0
+Pouvoir.Cameleon.Fin=/Game/MagicModule/SFX/CUE/CUE_Teleport | 0.6 | 0.8
+# GEL : le lanceur, la cible qui gele, puis la glace qui casse
+Pouvoir.Gel=/Game/MagicModule/SFX/CUE/CUE_Drain | 0.7 | 1.2
+Pouvoir.Gel.Cible=/Game/StarterContent/Audio/Steam01_Cue | 0.7 | 1.6
+Pouvoir.Gel.Fin=/Game/StarterContent/Audio/Collapse_Cue | 0.6 | 2.0

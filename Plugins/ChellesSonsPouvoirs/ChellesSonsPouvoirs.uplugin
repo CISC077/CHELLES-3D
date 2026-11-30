@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Chelles Sons du vol et des pouvoirs",
+	"Description": "Un son pour chaque action de ceux qui volent (decollage, en vol, virage gauche, virage droite, atterrissage) et pour les tirs et pouvoirs futuristes (laser, boule de feu, glace, foudre, verre, gel, cameleon). Marche pour tous les personnages, en solo et en multi. Reglages dans SonsPouvoirs.txt. Retirable sans toucher au reste du projet.",
+	"Category": "Chelles 3D",
+	"CreatedBy": "CHELLES 3D",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "ChellesSonsPouvoirs",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}
