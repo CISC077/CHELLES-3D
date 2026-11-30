@@ -92,10 +92,10 @@ public:
 	/** Materiau "carbonise" (fabrique au premier besoin). */
 	UMaterialInterface* MateriauBrule();
 
-	UPROPERTY(VisibleAnywhere)
+	UPROPERTY()
 	USceneComponent* Racine;
 
-	UPROPERTY(VisibleAnywhere)
+	UPROPERTY()
 	UBoxComponent* Caisse;
 
 	UPROPERTY()
