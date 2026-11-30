@@ -1,0 +1,52 @@
+# CHELLES 3D - Reglages des sons d'ambiance du quartier
+# Modifiez avec le Bloc-notes puis relancez le jeu (ou console : Chelles.Ambiance Relire).
+# Pas besoin de recompiler. Les lignes qui commencent par # sont des commentaires.
+# Le volume du joueur se regle dans le menu : OPTIONS > AUDIO > AMBIANCE.
+
+# Oui = ambiance active, Non = aucun son d'ambiance
+Actif=Oui
+
+# Volume general de l'ambiance (1 = normal, 0.5 = moitie, 1.5 = plus fort)
+Volume=1.6
+# Duree des fondus quand on passe du jour a la nuit, ou au debut d'une invasion (secondes)
+FonduSecondes=4
+
+# Neige : Auto = vent de neige si la neige est posee sur la map (Tools\Neige), Oui = toujours, Non = jamais
+Neige=Auto
+
+# ---- Les couches de son (chemin d'un son du projet + volume de 0 a 1) ----
+# Pour changer un son : clic droit sur le son dans le Content Browser > Copy Reference,
+# et collez le chemin ici (sans le "SoundWave'...'" autour, juste /Game/...). Aucun = couche coupee.
+
+# Ville (circulation lointaine, bruits de rue) : forte le jour, plus faible la nuit
+Ville.Son=/Game/DV_Car_Horo/Demonstration_map/Sounds/Wave/S_City_Ambience
+Ville.Volume=0.30
+
+# Oiseaux et petite brise : seulement le jour
+Oiseaux.Son=/Game/Audio/Ambient_Loop/Wind_Gentle_Birds02
+Oiseaux.Volume=0.35
+
+# Vent doux : tout le temps, un peu plus fort la nuit
+Vent.Son=/Game/Audio/Ambient_Loop/Wind_Gentle_Breeze_Loop02
+Vent.Volume=0.20
+
+# Ambiance de nuit (vent lointain). Pour des grillons : importez un son de grillons (libre de droits)
+# et mettez son chemin ici.
+Nuit.Son=/Game/Audio/Ambient_Loop/Distant_Wind02Loop
+Nuit.Volume=0.35
+
+# Vent de neige (quand la neige est sur la map)
+Neige.Son=/Game/Audio/SoundFX/15_Howling_wind
+Neige.Volume=0.30
+
+# Ambiance tendue pendant l'invasion zombie (en plus de la sirene)
+Zombie.Son=/Game/Audio/Menu/zapsplat_horror_landscape_drone_dark_night_43217
+Zombie.Volume=0.55
+
+# ---- Chants d'oiseaux de temps en temps (le jour) ----
+OiseauxPonctuels=Oui
+OiseauxIntervalleMin=6
+OiseauxIntervalleMax=18
+OiseauxVolume=0.35
+# Liste separee par des ; (nom seul = dossier /Game/Audio/Ambient_NonLoop/, ou chemin complet)
+OiseauxSons=Birds_Random_Amb_A01;Birds_Random_Amb_A02;Birds_Random_Amb_A04;Birds_Random_Amb_A05;Birds_Random_Amb_A08;Birds_Random_Amb_A09;Birds_Random_Amb_A10;Birds_Random_Amb_B01;Birds_Random_Amb_B02;Birds_Random_Amb_B03;Birds_Random_Amb_B04;Birds_Random_Amb_B05;Distant_Bird01;Distant_Bird03;Distant_Bird05;Distant_Bird08
