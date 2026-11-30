@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Chelles Ambiance",
+	"Description": "Sons d'ambiance du quartier de CHELLES 3D : ville, oiseaux le jour, vent, ambiance de nuit, vent de neige et ambiance tendue pendant l'invasion zombie. Suit le cycle jour/nuit (soleil GoodSky). Reglages dans Ambiance.txt, volume dans OPTIONS > AUDIO > AMBIANCE. Retirable sans toucher au reste du projet.",
+	"Category": "Chelles 3D",
+	"CreatedBy": "CHELLES 3D",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "ChellesAmbiance",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}

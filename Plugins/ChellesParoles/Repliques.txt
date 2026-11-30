@@ -6,6 +6,11 @@
 # [Bousculade] : le joueur le bouscule en courant
 # [Vehicule]   : le joueur fonce pres de lui (ou le touche) en motoneige, en auto...
 # [Remarque]   : le joueur reste plante devant lui sans bouger
+#
+# Discussions entre deux passants (de temps en temps, tout seuls) :
+# [Discussion] : le premier lance un sujet
+# [Reponse]    : le second repond (phrase qui va avec n'importe quel sujet)
+# [Relance]    : le premier enchaine, puis le second repond encore
 
 [Salut]
 Bonjour !
@@ -60,3 +65,53 @@ Pourquoi tu me fixes comme ça ?
 Euh... il y a un problème ?
 Bon, tu me laisses passer ?
 Tu cherches quelque chose ?
+
+[Discussion]
+T'as vu les travaux devant la gare ?
+Mon RER a encore eu vingt minutes de retard ce matin.
+Il paraît que le marché de dimanche était plein à craquer.
+Tu vas à la fête de Chelles cette année ?
+Il fait un de ces vents aujourd'hui !
+J'ai croisé ton cousin à la boulangerie tout à l'heure.
+T'as vu le prix de l'essence en ce moment ?
+Le bus est passé avec un quart d'heure de retard, encore.
+Ce soir il y a le match, tu le regardes ?
+Il paraît qu'il va neiger cette semaine.
+J'ai entendu des sirènes toute la nuit.
+Ils ont refait la place, c'est pas mal hein ?
+Ma voisine a encore laissé son chien aboyer toute la soirée.
+Tu sais qu'ils vont ouvrir un nouveau magasin rue Gambetta ?
+J'ai trouvé une place pour me garer du premier coup, incroyable.
+T'as vu le gars qui volait au-dessus des toits hier ?
+Il paraît que des zombies traînent la nuit près du parc.
+Je cherche du travail, tu connais quelqu'un qui embauche ?
+Mon fils a eu son bac, je suis trop fier.
+Le chauffage de mon immeuble est encore en panne.
+
+[Reponse]
+Ah ouais ? Je savais pas.
+Grave, c'est n'importe quoi.
+Carrément !
+Ça m'étonne pas du tout.
+Arrête, m'en parle pas.
+Je te jure, c'est toujours pareil ici.
+Mouais, j'en suis pas sûr.
+Ah bon ? T'es sérieux ?
+C'est clair.
+Franchement, ça fait plaisir.
+Bah ouais, c'est Chelles, quoi.
+Non ? Raconte !
+Tant mieux, tant mieux.
+Pff, on n'en sort pas.
+Ah, ça c'est une bonne nouvelle !
+Faut que je le voie pour le croire.
+
+[Relance]
+Bref, tu fais quoi ce week-end ?
+En tout cas, faut qu'on se voie plus souvent.
+Et sinon, la famille, ça va ?
+Bon, je file, j'ai des courses à faire.
+Viens boire un café un de ces quatre.
+Allez, on en reparle demain.
+Tu me tiens au courant, hein ?
+Bon, faut que j'y aille, je vais être en retard.
