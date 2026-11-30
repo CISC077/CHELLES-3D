@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Chelles Eau vivante",
+	"Description": "Riviere et lac : les objets flottent et la riviere les emporte (courant, passage sous les ponts). Objets de test : console Chelles.Eau Objet. Reglages dans Eau.txt.",
+	"Category": "Chelles 3D",
+	"CreatedBy": "CHELLES 3D",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "ChellesEau",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}

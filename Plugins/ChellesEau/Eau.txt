@@ -1,0 +1,33 @@
+# CHELLES 3D - EAU VIVANTE (riviere + lac)
+# Modifiez une valeur, enregistrez, puis en jeu : console (touche ²) -> Chelles.Eau Relire
+# Les objets qui tombent dans l'eau flottent ; la riviere les emporte vers le sud
+# et les fait passer sous les rues.
+
+# Oui = eau vivante active, Non = l'eau redevient "decor"
+Active=Oui
+
+# vitesse du courant au milieu de la riviere, en cm par seconde (140 = marche lente)
+Vitesse=140
+# petit tourbillon du lac, en cm par seconde
+VitesseLac=25
+
+# hauteur des vagues (cm) : les objets montent et descendent doucement
+Vagues=3
+# part de l'objet sous l'eau (0.3 = 30 %), jamais plus de EnfoncementMax cm
+# (la riviere est peu profonde : au-dela, l'objet toucherait le fond)
+Enfoncement=0.3
+EnfoncementMax=6
+
+# objets qui descendent la riviere tout seuls en boucle (caisses, ballons, rondins, bouees)
+ObjetsRiviere=5
+ObjetsLac=1
+
+# Oui = tous les objets physiques de la map flottent (caisses, armes lachees...)
+# Non = seulement les objets de ce plugin
+ToutFlotte=Oui
+# plus lourd que ca (kg) : coule / reste au fond (les voitures ne flottent jamais)
+MasseMax=800
+# nombre maximum d'objets qui flottent en meme temps (leger pour le serveur)
+MaxFlottants=40
+# un objet lache avec Chelles.Eau Objet disparait apres ce nombre de secondes
+DureeObjet=600
