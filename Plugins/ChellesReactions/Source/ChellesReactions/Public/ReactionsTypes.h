@@ -2,7 +2,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Components/EngineTypes.h"
 
 class AActor;
 class ACharacter;
