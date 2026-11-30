@@ -40,8 +40,7 @@ TEXTURE_VAGUES = "/Game/Stylized_Landscape/textures/water_textures/T_noise_water
 COUL_PROFONDE = (0.010, 0.075, 0.105)
 COUL_CLAIRE = (0.030, 0.300, 0.310)
 COUL_ECUME = (0.75, 0.88, 0.90)
-VAGUES_CM = 3.0          # hauteur des petites vagues (le lit est peu profond : ne pas depasser ~4)
-FACETTES = 6.0           # plus grand = facettes low-poly plus marquees
+FACETTES = 20.0          # plus grand = facettes low-poly plus marquees
 
 
 def lire_min_obj(chemin):
@@ -183,12 +182,20 @@ def executer_dans_unreal():
         eal.make_directory(DOSSIER_ASSETS)
 
     # ---- 3. materiaux
-    def creer_materiau(nom, riviere):
+    def materiau_vide(nom):
+        """materiau neuf ou existant vide (supprimer puis recreer le meme nom plante en 4.27)"""
         chemin = DOSSIER_ASSETS + "/" + nom
-        if eal.does_asset_exist(chemin):
-            eal.delete_asset(chemin)
-        mat = tools.create_asset(nom, DOSSIER_ASSETS, unreal.Material, unreal.MaterialFactoryNew())
+        mat = eal.load_asset(chemin) if eal.does_asset_exist(chemin) else None
+        if mat is None:
+            mat = tools.create_asset(nom, DOSSIER_ASSETS, unreal.Material, unreal.MaterialFactoryNew())
+        if mat is None:
+            raise RuntimeError("materiau %s impossible a creer" % nom)
+        mel.delete_all_material_expressions(mat)
         mat.set_editor_property("two_sided", True)
+        return mat
+
+    def creer_materiau(nom, riviere):
+        mat = materiau_vide(nom)
 
         def ex(classe, x, y):
             return mel.create_material_expression(mat, classe, x, y)
@@ -223,23 +230,9 @@ def executer_dans_unreal():
             mel.connect_material_expressions(a, "", e, "")
             return e
 
-        # --- petites vagues (World Position Offset) : deux ondes qui se croisent
-        P = ex(unreal.MaterialExpressionWorldPosition, -2600, 900)
-        T = ex(unreal.MaterialExpressionTime, -2600, 1100)
-        px = masque(P, -2400, 850, r=True)
-        py = masque(P, -2400, 950, g=True)
-        def onde(fx, fy, ft, y):
-            s = op(unreal.MaterialExpressionAdd,
-                   op(unreal.MaterialExpressionMultiply, px, const(fx, -2300, y), -2150, y),
-                   op(unreal.MaterialExpressionMultiply, py, const(fy, -2300, y + 60), -2150, y + 60), -2000, y)
-            s = op(unreal.MaterialExpressionAdd, s, op(unreal.MaterialExpressionMultiply, T, const(ft, -2150, y + 120), -2000, y + 120), -1850, y)
-            return un(unreal.MaterialExpressionSine, s, -1700, y)
-        h = op(unreal.MaterialExpressionAdd, onde(0.0045, 0.0021, 1.6, 800), onde(-0.0027, 0.0051, 1.1, 1000), -1550, 900)
-        h = op(unreal.MaterialExpressionMultiply, h, const(VAGUES_CM * 0.5, -1550, 1050), -1400, 900)
-        h = op(unreal.MaterialExpressionAdd, h, const(1.5, -1400, 1050), -1250, 900)
-        wpo = op(unreal.MaterialExpressionMultiply, const3((0.0, 0.0, 1.0), -1250, 1050), h, -1100, 900)
-        mel.connect_material_property(wpo, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
-
+        # (pas de World Position Offset : en 4.27 cette entree est cachee aux scripts Python ;
+        #  les vagues viennent des facettes + de la texture qui glisse, et le plugin fait danser les objets)
+        P = ex(unreal.MaterialExpressionWorldPosition, -2600, 350)
         # --- normale "low-poly" : calculee sur chaque triangle (facettes), toujours vers le haut, inclinaison exageree
         dx = un(unreal.MaterialExpressionDDX, P, -2400, 300)
         dy = un(unreal.MaterialExpressionDDY, P, -2400, 400)
@@ -312,11 +305,11 @@ def executer_dans_unreal():
 
     def materiau_simple(nom, riviere):
         """secours si l'eau low-poly ne se construit pas : couleur + vagues qui glissent"""
-        chemin = DOSSIER_ASSETS + "/" + nom
-        if eal.does_asset_exist(chemin):
-            eal.delete_asset(chemin)
-        mat = tools.create_asset(nom, DOSSIER_ASSETS, unreal.Material, unreal.MaterialFactoryNew())
-        mat.set_editor_property("two_sided", True)
+        mat = materiau_vide(nom)
+        try:
+            mat.set_editor_property("tangent_space_normal", True)
+        except Exception:
+            pass
         c = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -500, -200)
         c.set_editor_property("constant", unreal.LinearColor(COUL_PROFONDE[0] * 1.5, COUL_PROFONDE[1] * 1.6, COUL_PROFONDE[2] * 1.5, 1.0))
         mel.connect_material_property(c, "", unreal.MaterialProperty.MP_BASE_COLOR)
@@ -333,7 +326,7 @@ def executer_dans_unreal():
             continue
         try:
             materiaux[cle] = creer_materiau(info["materiau"], cle == "riviere")
-            log("3/5 materiau %s : eau low-poly (vagues, facettes%s)" % (info["materiau"], ", courant" if cle == "riviere" else ""))
+            log("3/5 materiau %s : eau low-poly (facettes, reflets%s)" % (info["materiau"], ", courant" if cle == "riviere" else ""))
         except Exception as e:
             log("3/5 materiau %s : version low-poly impossible (%s) -> version simple" % (info["materiau"], e))
             try:
