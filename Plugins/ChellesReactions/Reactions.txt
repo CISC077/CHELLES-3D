@@ -1,0 +1,71 @@
+﻿# CHELLES 3D - Reglages des REACTIONS AUX TIRS (passants et vehicules)
+# Modifiez avec le Bloc-notes puis relancez le jeu (ou console touche ² : Chelles.Reactions Relire).
+# Pas besoin de recompiler. Les lignes qui commencent par # sont des commentaires.
+#
+# Pour TESTER en jeu (console touche ²) :
+#   Chelles.Reactions Passant   -> fait tomber le passant le plus proche
+#   Chelles.Reactions Voiture   -> un coup sur la voiture la plus proche (refaites-le pour la voir bruler)
+#   Chelles.Reactions Boum      -> 5 coups d'un coup
+#   Chelles.Reactions Info      -> etat
+#   Chelles.Reactions 0 / 1     -> couper / remettre
+
+# Oui = actif, Non = le plugin ne fait rien
+Actif=Oui
+
+# =========================== PASSANTS ===========================
+# Un passant touche est blesse, tombe, se releve en colere. Il ne meurt JAMAIS.
+Passants=Oui
+# Oui = il tombe comme une "poupee de chiffon" (physique). Non = il bascule simplement.
+Ragdoll=Oui
+# Secondes passees au sol avant de se relever
+TempsAuSol=2.5
+# Secondes pendant lesquelles il est en colere (il fixe le tireur puis repart d'un pas rageur)
+TempsColere=7
+# Vitesse de marche quand il est en colere (1.6 = 60 % plus vite)
+VitesseColere=1.6
+# Force avec laquelle il est projete en tombant
+ForceChute=350
+# Phrases affichees au-dessus de sa tete (separees par | , sans accents)
+PhrasesDouleur=AIE ! | OUILLE ! | AAAH !
+PhrasesColere=HE ! T'ES MALADE ?! | CA VA PAS LA TETE ?! | J'APPELLE LA POLICE ! | TU VAS VOIR TOI ! | ESPECE DE FOU !
+# Sons (chemin du son dans le Content Browser, clic droit > Copy Reference). Aucun = pas de son.
+SonDouleur=Aucun
+SonColere=Aucun
+# Classes reconnues comme passants (morceau du nom de la classe, separes par des virgules)
+ClassesPassants=PassantCharacter
+
+# =========================== VEHICULES ===========================
+# 1er coup : il fume. 2e coup : il prend feu. Plus on tire, plus ca brule. Au dernier coup : EXPLOSION.
+Vehicules=Oui
+CoupsFumee=1
+CoupsFeu=2
+CoupsExplosion=10
+# Une voiture en feu continue de bruler toute seule (en coups par seconde) : 0.12 = explose ~1 min apres
+# si on ne tire plus. 0 = elle brule sans jamais exploser toute seule.
+BrulureParSeconde=0.12
+# Degats d'une balle "normale" : une arme plus forte (bazooka, boule de feu...) compte plusieurs coups (max 5)
+DegatsReference=50
+# Rayon du souffle de l'explosion (metres) : les passants tombent, les voitures proches prennent des degats
+RayonExplosion=8
+# Secondes avant que l'epave disparaisse
+DureeEpave=40
+# Classes reconnues comme vehicules / jamais touchees (morceaux du nom de la classe, separes par des virgules)
+ClassesVehicules=VehiculeCirculation, WheeledVehicle, VoitureTouchee
+ClassesExclues=Bus, Motoneige, Snowmobile, Horse, Cheval
+
+# Effets (plusieurs chemins possibles separes par ; le premier trouve est pris)
+EffetFumee=/Game/StarterContent/Particles/P_Smoke
+EffetFeu=/Game/StarterContent/Particles/P_Fire
+EffetExplosion=/Game/StarterContent/Particles/P_Explosion
+EffetEtincelles=/Game/StarterContent/Particles/P_Sparks
+# Sons
+SonImpact=Aucun
+SonFeu=/Game/StarterContent/Audio/Fire01_Cue ; /Game/StarterContent/Audio/Fire01
+SonExplosion=/Game/StarterContent/Audio/Explosion_Cue ; /Game/StarterContent/Audio/Explosion01 ; /Game/StarterContent/Audio/Explosion02
+VolumeSons=1.0
+# Distance (metres) a laquelle on entend encore le feu et les explosions
+DistanceSons=60
+
+# =========================== TIR ===========================
+# Portee (metres) des armes du kit FPS_Game pour toucher un passant ou un vehicule
+PorteeTir=150
