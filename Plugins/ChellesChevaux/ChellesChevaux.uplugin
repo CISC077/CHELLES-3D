@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Chelles Chevaux",
+	"Description": "Six chevaux en liberte (blanc, noir, marron, pie marron-blanc, pie noir-blanc et FEU orange mouchete de noir, deux fois plus rapide) qui se promenent seulement dans les parcs et les forets. Touche E pres d'un cheval = monter / descendre. Solo et multijoueur (le serveur decide).",
+	"Category": "Chelles 3D",
+	"CreatedBy": "CHELLES 3D",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "ChellesChevaux",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}
