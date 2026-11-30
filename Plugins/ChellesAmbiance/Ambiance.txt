@@ -50,3 +50,21 @@ OiseauxIntervalleMax=18
 OiseauxVolume=0.35
 # Liste separee par des ; (nom seul = dossier /Game/Audio/Ambient_NonLoop/, ou chemin complet)
 OiseauxSons=Birds_Random_Amb_A01;Birds_Random_Amb_A02;Birds_Random_Amb_A04;Birds_Random_Amb_A05;Birds_Random_Amb_A08;Birds_Random_Amb_A09;Birds_Random_Amb_A10;Birds_Random_Amb_B01;Birds_Random_Amb_B02;Birds_Random_Amb_B03;Birds_Random_Amb_B04;Birds_Random_Amb_B05;Distant_Bird01;Distant_Bird03;Distant_Bird05;Distant_Bird08
+
+# ---- Rafales de vent de temps en temps ----
+# Oui = un coup de vent souffle de temps en temps (le vent doux monte, les arbres bruissent le jour)
+Rafales=Oui
+# Temps entre deux rafales (secondes, tire au hasard entre Min et Max)
+RafalesIntervalleMin=35
+RafalesIntervalleMax=90
+# Duree d'une rafale (secondes)
+RafalesDureeMin=6
+RafalesDureeMax=11
+# Volume du coup de vent (0 a 2)
+RafalesVolume=0.6
+# De combien le vent doux monte pendant la rafale (1.5 = +150 %)
+RafalesBoostVent=1.5
+# Sons de rafale, separes par des ; (nom seul = dossier /Game/Audio/, ou chemin complet /Game/...)
+RafalesSons=/Game/Audio/Starter_Wind05;/Game/Audio/Starter_Wind06;/Game/Audio/Camera/Camera_Cine_Pullout_Gust;/Game/Audio/Leaves/Leaves_Wind_Swirl03
+# Bruissement des arbres pendant la rafale (le jour seulement). Aucun = pas de feuilles
+FeuillesSons=/Game/Audio/Leaves/Tree_Rustle;/Game/Audio/Leaves/Leaves_Swish_Long01;/Game/Audio/Leaves/Leaves_Swish_Long07;/Game/Audio/Leaves/Leaves_Swish_Long09

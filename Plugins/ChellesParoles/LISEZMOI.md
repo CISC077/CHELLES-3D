@@ -9,6 +9,8 @@ Les passants parlent **en français**, comme dans un jeu en monde ouvert :
 | Vous foncez près de lui en motoneige / auto | `[Vehicule]` | « Ralentis, espèce de fou ! » |
 | Vous restez planté devant lui 4 secondes | `[Remarque]` | « Qu'est-ce que tu regardes ? » |
 
+**Discussions entre passants (30/11)** : de temps en temps (toutes les 20 à 45 secondes), deux passants proches l'un de l'autre se mettent à discuter tout seuls : l'un lance un sujet (`[Discussion]`), l'autre répond (`[Reponse]`), parfois le premier relance (`[Relance]`) et l'autre répond encore. S'ils sont arrêtés, ils se tournent l'un vers l'autre. On les entend de loin, de plus en plus fort en s'approchant. Test immédiat : console `Chelles.Discussion`. Réglages sans recompiler, dans `Config\DefaultGame.ini` section `[ChellesParoles]` : `Discussions=False` pour couper, `DiscussionIntervalleMin=20`, `DiscussionIntervalleMax=45`.
+
 La voix sort de la bouche du passant (son 3D, elle baisse avec la distance). Chaque passant garde sa voix ; une voix d'homme ou de femme est choisie d'après le nom du personnage 3D.
 
 Rien n'est modifié dans le projet : pas de niveau, pas de Config, pas de Blueprint. L'acteur « Paroles des passants (Chelles) » s'ajoute tout seul au lancement de la partie. Pour retirer : supprimer le dossier `Plugins\ChellesParoles`.

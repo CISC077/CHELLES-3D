@@ -34,6 +34,16 @@ struct FSonCharge
 	float Duree = 0.f;
 };
 
+/** Une petite discussion entre deux passants (ils parlent chacun a leur tour). */
+struct FDiscussionPassants
+{
+	TWeakObjectPtr<ACharacter> A;
+	TWeakObjectPtr<ACharacter> B;
+	int32 Etape = 0;          // 0 = A lance le sujet, 1 = B repond, 2 = A relance, 3 = B repond...
+	int32 Total = 4;          // nombre de repliques de la discussion
+	double Prochaine = 0.0;   // moment de la replique suivante
+};
+
 /** Ce que l'on retient de chaque passant. */
 struct FEtatPassant
 {
@@ -143,11 +153,37 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Paroles|IA", meta = (ClampMin = "0", ClampMax = "1"))
 	float ChanceIA = 0.7f;
 
+	/** Les passants discutent entre eux de temps en temps (categories [Discussion], [Reponse], [Relance] de Repliques.txt). */
+	UPROPERTY(EditAnywhere, Category = "Paroles|Discussions")
+	bool bDiscussions = true;
+
+	/** Temps minimum entre deux discussions (s). Modifiable dans DefaultGame.ini : [ChellesParoles] DiscussionIntervalleMin=... */
+	UPROPERTY(EditAnywhere, Category = "Paroles|Discussions")
+	float DiscussionIntervalleMin = 20.f;
+
+	/** Temps maximum entre deux discussions (s). */
+	UPROPERTY(EditAnywhere, Category = "Paroles|Discussions")
+	float DiscussionIntervalleMax = 45.f;
+
+	/** Deux passants plus proches que cette distance (cm) peuvent discuter ensemble. */
+	UPROPERTY(EditAnywhere, Category = "Paroles|Discussions")
+	float DistanceEntrePassants = 450.f;
+
+	/** Seuls les passants a moins de cette distance du joueur (cm) discutent (on ne les entendrait pas plus loin). */
+	UPROPERTY(EditAnywhere, Category = "Paroles|Discussions")
+	float DistanceDiscussionJoueur = 2500.f;
+
+	/** Lance une discussion tout de suite (console : Chelles.Discussion). Renvoie false si aucun couple de passants n'est assez pres. */
+	bool LancerDiscussion(bool bForcer);
+
 private:
 	void ChargerRepliques();
 	bool EstUnPassant(const ACharacter* Personnage) const;
 	void PreparerPassant(ACharacter* Passant, FEtatPassant& Etat);
-	void Parler(ACharacter* Passant, FEtatPassant& Etat, const FString& Categorie, bool bPrioritaire);
+	/** Fait parler un passant. Renvoie le temps de parole (s), ou -1 s'il n'a rien dit. */
+	float Parler(ACharacter* Passant, FEtatPassant& Etat, const FString& Categorie, bool bPrioritaire, bool bAutoriserIA = true);
+	void AvancerDiscussion(double Maintenant);
+	FEtatPassant& EtatDe(ACharacter* Passant);
 	const FSonCharge* ChargerSon(const FString& Fichier);
 
 	/** Phrases IA : demande au serveur, en arriere-plan, sans jamais bloquer le jeu. */
@@ -181,5 +217,9 @@ private:
 	TSharedPtr<SBullesParoles> Bulles;
 
 	double DerniereParoleGlobale = -1000.0;
+
+	FDiscussionPassants Discussion;
+	bool bDiscussionEnCours = false;
+	double ProchaineDiscussion = 0.0;
 	float TempsAvantNettoyage = 10.f;
 };

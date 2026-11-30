@@ -45,6 +45,32 @@ namespace
 		TEXT("Distant_Bird01"), TEXT("Distant_Bird03"), TEXT("Distant_Bird05"), TEXT("Distant_Bird08"),
 	};
 
+	// Rafales de vent (sons deja dans le projet, dossier /Game/Audio)
+	const TCHAR* RafalesParDefaut[] = {
+		TEXT("/Game/Audio/Starter_Wind05"), TEXT("/Game/Audio/Starter_Wind06"),
+		TEXT("/Game/Audio/Camera/Camera_Cine_Pullout_Gust"), TEXT("/Game/Audio/Leaves/Leaves_Wind_Swirl03"),
+	};
+	const TCHAR* FeuillesParDefaut[] = {
+		TEXT("/Game/Audio/Leaves/Tree_Rustle"), TEXT("/Game/Audio/Leaves/Leaves_Swish_Long01"),
+		TEXT("/Game/Audio/Leaves/Leaves_Swish_Long07"), TEXT("/Game/Audio/Leaves/Leaves_Swish_Long09"),
+	};
+
+	/** "a;b;c" -> liste de chemins (nom seul = dossier /Game/Audio/) */
+	TArray<FString> ListeDeSons(const FString& Valeur)
+	{
+		TArray<FString> Liste, Sortie;
+		Valeur.ParseIntoArray(Liste, TEXT(";"), true);
+		for (FString& S : Liste)
+		{
+			S.TrimStartAndEndInline();
+			if (!S.IsEmpty() && !S.Equals(TEXT("Aucun"), ESearchCase::IgnoreCase))
+			{
+				Sortie.Add(S.StartsWith(TEXT("/")) ? S : FString(TEXT("/Game/Audio/")) + S);
+			}
+		}
+		return Sortie;
+	}
+
 	float Lisse(float A, float B, float X)
 	{
 		const float T = FMath::Clamp((X - A) / (B - A), 0.f, 1.f);
@@ -86,8 +112,9 @@ void AAmbianceChelles::BeginPlay()
 	LireReglages();
 	PreparerCouches();
 	ProchainOiseau = FMath::FRandRange(Reglages.OiseauxIntervalleMin, Reglages.OiseauxIntervalleMax);
-	UE_LOG(LogTemp, Log, TEXT("[Ambiance] Pret (%d couches, %d chants d'oiseaux). Console : Chelles.Ambiance Info"),
-		Couches.Num(), SonsOiseaux.Num());
+	ProchaineRafale = FMath::FRandRange(15.f, Reglages.RafalesIntervalleMin);
+	UE_LOG(LogTemp, Log, TEXT("[Ambiance] Pret (%d couches, %d chants d'oiseaux, %d rafales de vent). Console : Chelles.Ambiance Info"),
+		Couches.Num(), SonsOiseaux.Num(), SonsRafales.Num());
 }
 
 void AAmbianceChelles::EndPlay(const EEndPlayReason::Type Raison)
@@ -100,6 +127,10 @@ void AAmbianceChelles::EndPlay(const EEndPlayReason::Type Raison)
 			C.Lecteur->DestroyComponent();
 			C.Lecteur = nullptr;
 		}
+	}
+	if (UAudioComponent* R = LecteurRafale.Get())
+	{
+		R->Stop();
 	}
 	Super::EndPlay(Raison);
 }
@@ -117,6 +148,14 @@ void AAmbianceChelles::LireReglages()
 	for (const TCHAR* Nom : OiseauxParDefaut)
 	{
 		Reglages.OiseauxSons.Add(FString(TEXT("/Game/Audio/Ambient_NonLoop/")) + Nom);
+	}
+	for (const TCHAR* Chemin : RafalesParDefaut)
+	{
+		Reglages.RafalesSons.Add(Chemin);
+	}
+	for (const TCHAR* Chemin : FeuillesParDefaut)
+	{
+		Reglages.FeuillesSons.Add(Chemin);
 	}
 
 	TArray<FString> Lignes;
@@ -163,6 +202,15 @@ void AAmbianceChelles::LireReglages()
 				}
 			}
 		}
+		else if (Cle == TEXT("Rafales")) { Reglages.bRafales = Oui(Valeur); }
+		else if (Cle == TEXT("RafalesIntervalleMin")) { Reglages.RafalesIntervalleMin = FMath::Max(5.f, Nombre); }
+		else if (Cle == TEXT("RafalesIntervalleMax")) { Reglages.RafalesIntervalleMax = FMath::Max(5.f, Nombre); }
+		else if (Cle == TEXT("RafalesVolume")) { Reglages.RafalesVolume = FMath::Clamp(Nombre, 0.f, 2.f); }
+		else if (Cle == TEXT("RafalesBoostVent")) { Reglages.RafalesBoostVent = FMath::Clamp(Nombre, 0.f, 5.f); }
+		else if (Cle == TEXT("RafalesDureeMin")) { Reglages.RafalesDureeMin = FMath::Max(2.f, Nombre); }
+		else if (Cle == TEXT("RafalesDureeMax")) { Reglages.RafalesDureeMax = FMath::Max(2.f, Nombre); }
+		else if (Cle == TEXT("RafalesSons")) { Reglages.RafalesSons = ListeDeSons(Valeur); }
+		else if (Cle == TEXT("FeuillesSons")) { Reglages.FeuillesSons = ListeDeSons(Valeur); }
 		else if (Cle.EndsWith(TEXT(".Son")))
 		{
 			Reglages.Sons.Add(Cle.LeftChop(4), Valeur);
@@ -176,6 +224,8 @@ void AAmbianceChelles::LireReglages()
 	{
 		Reglages.OiseauxIntervalleMax = Reglages.OiseauxIntervalleMin;
 	}
+	Reglages.RafalesIntervalleMax = FMath::Max(Reglages.RafalesIntervalleMax, Reglages.RafalesIntervalleMin);
+	Reglages.RafalesDureeMax = FMath::Max(Reglages.RafalesDureeMax, Reglages.RafalesDureeMin);
 }
 
 void AAmbianceChelles::PreparerCouches()
@@ -205,6 +255,25 @@ void AAmbianceChelles::PreparerCouches()
 			if (USoundBase* S = ChargerSon(Chemin, false))
 			{
 				SonsOiseaux.Add(S);
+			}
+		}
+	}
+	SonsRafales.Reset();
+	SonsFeuilles.Reset();
+	if (Reglages.bRafales)
+	{
+		for (const FString& Chemin : Reglages.RafalesSons)
+		{
+			if (USoundBase* S = ChargerSon(Chemin, false))
+			{
+				SonsRafales.Add(S);
+			}
+		}
+		for (const FString& Chemin : Reglages.FeuillesSons)
+		{
+			if (USoundBase* S = ChargerSon(Chemin, false))
+			{
+				SonsFeuilles.Add(S);
 			}
 		}
 	}
@@ -459,7 +528,7 @@ void AAmbianceChelles::MettreAJourEtat()
 		float F = 0.f;
 		if (C.Nom == TEXT("Ville"))        { F = (0.4f + 0.6f * Jour) * (1.f - 0.6f * Zombie); }
 		else if (C.Nom == TEXT("Oiseaux")) { F = Jour * (1.f - 0.8f * NeigeFacteur) * (1.f - Zombie); }
-		else if (C.Nom == TEXT("Vent"))    { F = (0.6f + 0.4f * Nuit) * (1.f - 0.7f * NeigeFacteur); }
+		else if (C.Nom == TEXT("Vent"))    { F = (0.6f + 0.4f * Nuit) * (1.f - 0.7f * NeigeFacteur) * (bRafaleEnCours ? 1.f + Reglages.RafalesBoostVent : 1.f); }
 		else if (C.Nom == TEXT("Nuit"))    { F = Nuit * (1.f - 0.6f * Zombie) * (1.f - 0.5f * NeigeFacteur); }
 		else if (C.Nom == TEXT("Neige"))   { F = NeigeFacteur * (0.6f + 0.4f * Nuit); }
 		else if (C.Nom == TEXT("Zombie"))  { F = Zombie; }
@@ -525,6 +594,66 @@ void AAmbianceChelles::Tick(float DeltaSeconds)
 		ProchainOiseau = FMath::FRandRange(Reglages.OiseauxIntervalleMin, Reglages.OiseauxIntervalleMax);
 		JouerOiseauPonctuel();
 	}
+
+	// Rafales de vent de temps en temps
+	MettreAJourRafale(Maintenant);
+}
+
+void AAmbianceChelles::MettreAJourRafale(float Maintenant)
+{
+	if (bRafaleEnCours && Maintenant >= FinRafale)
+	{
+		bRafaleEnCours = false;
+		if (UAudioComponent* R = LecteurRafale.Get())
+		{
+			R->FadeOut(3.f, 0.f); // le vent retombe doucement
+		}
+		LecteurRafale.Reset();
+		ProchainEtat = 0.f; // le vent doux redescend tout de suite
+	}
+	if (!bRafaleEnCours && Maintenant >= ProchaineRafale)
+	{
+		ProchaineRafale = Maintenant + FMath::FRandRange(Reglages.RafalesIntervalleMin, Reglages.RafalesIntervalleMax);
+		JouerRafale();
+	}
+}
+
+void AAmbianceChelles::JouerRafale()
+{
+	UWorld* Monde = GetWorld();
+	if (!Monde || !Reglages.bRafales || bCoupe || !Reglages.bActif || SonsRafales.Num() == 0)
+	{
+		return;
+	}
+	const float Global = Reglages.Volume * VolumeOptions();
+	// Un peu plus fort la nuit et quand il neige, plus discret pendant l'invasion
+	const float Volume = Reglages.RafalesVolume * Global * (0.85f + 0.3f * (1.f - Jour)) * (1.f + 0.3f * NeigeFacteur)
+		* (1.f - 0.5f * Zombie) * FMath::FRandRange(0.7f, 1.f);
+	if (Volume < 0.01f)
+	{
+		return;
+	}
+	const float Maintenant = Monde->GetTimeSeconds();
+	const float Duree = FMath::FRandRange(Reglages.RafalesDureeMin, Reglages.RafalesDureeMax);
+
+	USoundBase* Son = SonsRafales[FMath::RandRange(0, SonsRafales.Num() - 1)];
+	if (UAudioComponent* R = UGameplayStatics::CreateSound2D(this, Son, 1.f, FMath::FRandRange(0.9f, 1.08f), 0.f, nullptr, false, true))
+	{
+		R->FadeIn(FMath::FRandRange(1.2f, 2.5f), Volume);
+		LecteurRafale = R;
+	}
+
+	// Les arbres bruissent avec la rafale (le jour, pas sous la neige)
+	if (SonsFeuilles.Num() > 0 && Jour > 0.3f && NeigeFacteur < 0.5f && FMath::FRand() < 0.6f)
+	{
+		USoundBase* Feuilles = SonsFeuilles[FMath::RandRange(0, SonsFeuilles.Num() - 1)];
+		UGameplayStatics::PlaySound2D(this, Feuilles, Volume * 0.6f * Jour, FMath::FRandRange(0.92f, 1.06f), 0.f);
+	}
+
+	bRafaleEnCours = true;
+	FinRafale = Maintenant + Duree;
+	ProchainEtat = 0.f; // le vent doux monte avec la rafale
+	UE_LOG(LogTemp, Log, TEXT("[Ambiance] Rafale de vent (%s, %.0f s)"), *GetNameSafe(Son), Duree);
 }
 
 void AAmbianceChelles::JouerOiseauPonctuel()
@@ -561,13 +690,21 @@ void AAmbianceChelles::Commande(const TArray<FString>& Arguments)
 		Message(TEXT("Ambiance.txt relu"));
 	}
 	else if (A.Equals(TEXT("Auto"), ESearchCase::IgnoreCase)) { Force.Empty(); Message(TEXT("mode automatique")); }
+	else if (A.Equals(TEXT("Rafale"), ESearchCase::IgnoreCase) || A.Equals(TEXT("Vent"), ESearchCase::IgnoreCase))
+	{
+		FinRafale = -1.f;
+		bRafaleEnCours = false;
+		JouerRafale();
+		Message(SonsRafales.Num() > 0 ? TEXT("rafale de vent") : TEXT("aucun son de rafale trouve (voir RafalesSons dans Ambiance.txt)"));
+	}
 	else if (A.Equals(TEXT("Jour"), ESearchCase::IgnoreCase)) { Force = TEXT("Jour"); Message(TEXT("test : jour (Chelles.Ambiance Auto pour revenir)")); }
 	else if (A.Equals(TEXT("Nuit"), ESearchCase::IgnoreCase)) { Force = TEXT("Nuit"); Message(TEXT("test : nuit (Chelles.Ambiance Auto pour revenir)")); }
 	else if (A.Equals(TEXT("Neige"), ESearchCase::IgnoreCase)) { Force = TEXT("Neige"); Message(TEXT("test : neige (Chelles.Ambiance Auto pour revenir)")); }
 	else if (A.Equals(TEXT("Zombie"), ESearchCase::IgnoreCase)) { Force = TEXT("Zombie"); Message(TEXT("test : invasion (Chelles.Ambiance Auto pour revenir)")); }
 
 	MettreAJourEtat();
-	FString Etat = FString::Printf(TEXT("jour %d %% | neige %s | invasion %s | volume options %d %% | soleil %s"),
+	FString Etat = FString::Printf(TEXT("rafales %d sons (prochaine dans %.0f s) | jour %d %% | neige %s | invasion %s | volume options %d %% | soleil %s"),
+		SonsRafales.Num(), FMath::Max(0.f, ProchaineRafale - (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f)),
 		FMath::RoundToInt(Jour * 100.f), NeigeFacteur > 0.5f ? TEXT("oui") : TEXT("non"),
 		Zombie > 0.5f ? TEXT("oui") : TEXT("non"), FMath::RoundToInt(VolumeOptions() * 100.f),
 		Soleil.IsValid() ? TEXT("trouve") : TEXT("introuvable"));

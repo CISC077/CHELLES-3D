@@ -8,7 +8,7 @@
 
 namespace
 {
-	/** Console (touche ²) : Chelles.Ambiance [0|1|Info|Jour|Nuit|Neige|Zombie|Auto|Relire] */
+	/** Console (touche ²) : Chelles.Ambiance [0|1|Info|Jour|Nuit|Neige|Zombie|Auto|Relire|Rafale] */
 	void CommandeAmbiance(const TArray<FString>& Arguments, UWorld* Monde)
 	{
 		if (!Monde)
@@ -24,7 +24,7 @@ namespace
 
 	FAutoConsoleCommandWithWorldAndArgs GCommandeAmbiance(
 		TEXT("Chelles.Ambiance"),
-		TEXT("Sons d'ambiance : 0 = couper, 1 = remettre, Info = etat, Jour/Nuit/Neige/Zombie = ecouter ce cas, Auto = normal, Relire = relire Ambiance.txt"),
+		TEXT("Sons d'ambiance : 0 = couper, 1 = remettre, Info = etat, Jour/Nuit/Neige/Zombie = ecouter ce cas, Auto = normal, Relire = relire Ambiance.txt, Rafale = coup de vent tout de suite"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CommandeAmbiance));
 }
 

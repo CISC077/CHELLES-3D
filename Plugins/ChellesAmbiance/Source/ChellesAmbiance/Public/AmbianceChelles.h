@@ -43,6 +43,16 @@ struct FReglagesAmbiance
 	float OiseauxIntervalleMax = 18.f;
 	float OiseauxVolume = 0.35f;
 	TArray<FString> OiseauxSons;
+	// Rafales de vent de temps en temps
+	bool bRafales = true;
+	float RafalesIntervalleMin = 35.f;
+	float RafalesIntervalleMax = 90.f;
+	float RafalesVolume = 0.6f;
+	float RafalesBoostVent = 1.5f;     // le vent doux monte de +150 % pendant la rafale
+	float RafalesDureeMin = 6.f;
+	float RafalesDureeMax = 11.f;
+	TArray<FString> RafalesSons;
+	TArray<FString> FeuillesSons;     // bruissement des arbres pendant la rafale (le jour)
 	TMap<FString, FString> Sons;     // Ville -> chemin
 	TMap<FString, float> Volumes;    // Ville -> volume
 };
@@ -67,6 +77,8 @@ private:
 	void PreparerCouches();
 	void MettreAJourEtat();
 	void JouerOiseauPonctuel();
+	void JouerRafale();
+	void MettreAJourRafale(float Maintenant);
 	USoundBase* ChargerSon(const FString& Chemin, bool bBoucle);
 	float VolumeOptions() const;
 	float JourActuel();
@@ -82,6 +94,17 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<USoundBase*> SonsOiseaux;
+
+	UPROPERTY(Transient)
+	TArray<USoundBase*> SonsRafales;
+
+	UPROPERTY(Transient)
+	TArray<USoundBase*> SonsFeuilles;
+
+	TWeakObjectPtr<UAudioComponent> LecteurRafale;
+	float ProchaineRafale = 30.f;
+	float FinRafale = -1.f;           // > 0 : une rafale souffle jusqu'a ce moment
+	bool bRafaleEnCours = false;
 
 	TWeakObjectPtr<UDirectionalLightComponent> Soleil;
 	TWeakObjectPtr<AActor> CielGoodSky;
