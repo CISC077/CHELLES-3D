@@ -156,7 +156,10 @@ def lire_arrets_osm():
             q = ('[out:json][timeout:60];(node["highway"="bus_stop"](48.872,2.580,48.887,2.603);'
                  'node["public_transport"="platform"]["bus"="yes"](48.872,2.580,48.887,2.603););out;')
             donnees = urllib.parse.urlencode({"data": q}).encode()
-            with urllib.request.urlopen("https://overpass-api.de/api/interpreter", donnees, timeout=90) as r:
+            requete = urllib.request.Request("https://overpass-api.de/api/interpreter", data=donnees,
+                                             headers={"User-Agent": "CHELLES3D-Navette/1.1 (jeu Unreal)",
+                                                      "Accept": "application/json,*/*"})
+            with urllib.request.urlopen(requete, timeout=90) as r:
                 texte = r.read().decode("utf-8")
             with open(FICHIER_ARRETS, "w", encoding="utf-8") as f:
                 f.write(texte)
