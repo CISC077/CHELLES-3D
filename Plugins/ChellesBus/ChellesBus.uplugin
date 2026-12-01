@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Chelles Bus navette",
+	"Description": "2 bus navettes (un par sens) qui roulent sur les routes et s'arretent aux vrais arrets de bus de Chelles ; pendant l'invasion zombie la route est videe.",
+	"Category": "Chelles 3D",
+	"CreatedBy": "CHELLES 3D",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "ChellesBus",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}
