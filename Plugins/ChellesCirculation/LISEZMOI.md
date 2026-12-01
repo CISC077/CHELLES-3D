@@ -108,3 +108,18 @@ Le projet revient exactement comme avant.
   couper, `FeuxNombreMaximum`, `FeuxSeulementGrandesRues`, `FeuxDistanceMinimum`,
   `FeuxDureeVert`, `FeuxDureeOrange`, `FeuxDureeRougePartout`.
 - Le journal du jeu dit combien de carrefours ont des feux (ligne « Feux tricolores : »).
+
+## Feux à TOUS les croisements (01/12/2026)
+
+- Par défaut, chaque croisement de la map Rachid a ses feux (sauf les ronds-points, et deux
+  croisements à moins de 20 m n'en font qu'un). Les petites rues à 30 km/h aussi.
+- Les **bus navettes** (plugin ChellesBus) s'arrêtent aussi au rouge : fonction
+  `DistanceAuFeuRouge` du Circulation Spawner, appelée par le bus (`RespecterFeuxRouges=Oui`
+  dans `Plugins/ChellesBus/Bus.txt`).
+- Les feux ont la même couleur chez tous les joueurs et sur le serveur (heure du serveur, et
+  décalage calculé d'après la position du carrefour au lieu du hasard).
+- Performances : les lampes changent 4 fois par seconde (plus à chaque image) et le serveur VPS
+  ne dessine aucun feu (il calcule seulement les couleurs pour les bus).
+- Revenir aux feux des grands carrefours seulement : dans `Circulation.txt`,
+  `FeuxNombreMaximum=25`, `FeuxSeulementGrandesRues=1`, `FeuxDistanceMinimum=40`.
+- Installation : `Tools/FeuxPartout/INSTALLER_FEUX_PARTOUT.bat`.

@@ -16,15 +16,15 @@ PositionVoie=0.25
 # Voitures a ne plus jamais faire rouler (noms separes par des virgules). Exemple :
 #Exclure=SM_SUV_01a,SM_Pickup
 
-# ---- FEUX TRICOLORES (26/11) ----
-# 1 = feux aux carrefours, les voitures s'arretent au rouge. 0 = pas de feux.
+# ---- FEUX TRICOLORES (26/11, a TOUS les croisements depuis le 01/12) ----
+# 1 = feux aux carrefours : les voitures ET les bus navettes s'arretent au rouge. 0 = pas de feux.
 FeuxTricolores=1
-# Nombre maximum de carrefours avec des feux (les plus grands d'abord)
-FeuxNombreMaximum=25
-# 1 = seulement les carrefours d'une rue a 50 km/h. 0 = aussi les petites rues a 30 km/h
-FeuxSeulementGrandesRues=1
-# Distance minimum entre deux carrefours a feux (en metres)
-FeuxDistanceMinimum=40
+# Nombre maximum de carrefours avec des feux (1000 = tous). Avant le 01/12 : 25
+FeuxNombreMaximum=1000
+# 0 = feux a TOUS les croisements, meme les petites rues a 30 km/h. 1 = seulement les grandes rues (avant le 01/12)
+FeuxSeulementGrandesRues=0
+# Deux croisements plus proches que cette distance (en metres) = un seul feu. Avant le 01/12 : 40
+FeuxDistanceMinimum=20
 # Durees en secondes : vert, orange, et rouge des deux cotes (le temps que le carrefour se vide)
 FeuxDureeVert=12
 FeuxDureeOrange=3

@@ -23,6 +23,9 @@ CacherVoituresDevantLeBus=Oui
 # Oui = pendant l'invasion zombie, toutes les voitures disparaissent (les navettes continuent de rouler)
 RouteVidePendantInvasion=Oui
 
+# Oui = les navettes s'arretent aux feux rouges (comme les voitures). Non = elles ne s'arretent qu'aux arrets de bus
+RespecterFeuxRouges=Oui
+
 # ---------------------------------------------------------------- LE BUS
 # Pendant l'invasion (mode Navette=Non), toutes les voitures de la circulation disparaissent (elles reviennent apres)
 RetirerLesVoitures=Oui

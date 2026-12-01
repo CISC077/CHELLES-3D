@@ -13,6 +13,8 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "GameFramework/GameStateBase.h"
+#include "TimerManager.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
@@ -924,9 +926,11 @@ void ACirculationSpawner::BeginPlay()
 	TArray<FString> ModelesExclus;
 	float PositionVoie = 0.25f;
 	// 26/11/2026 : feux tricolores
-	int32 FeuxMaximum = 25;
-	bool bFeuxGrandesRues = true;
-	float FeuxDistanceMinimum = 4000.f;
+	// 01/12/2026 (feux partout) : par defaut des feux a TOUS les croisements (aussi dans le jeu package et
+	// sur le serveur VPS, ou Circulation.txt n'est pas lu). Seule limite : 2 carrefours a moins de 20 m = un seul feu.
+	int32 FeuxMaximum = 1000;
+	bool bFeuxGrandesRues = false;
+	float FeuxDistanceMinimum = 2000.f;
 	{
 		TArray<FString> Lignes;
 		const FString Fichier = FPaths::Combine(FPaths::ProjectPluginsDir(), TEXT("ChellesCirculation"), TEXT("Circulation.txt"));
@@ -960,7 +964,7 @@ void ACirculationSpawner::BeginPlay()
 				}
 				else if (Cle.Equals(TEXT("FeuxNombreMaximum"), ESearchCase::IgnoreCase))
 				{
-					FeuxMaximum = FMath::Clamp(FCString::Atoi(*Valeur), 0, 200);
+					FeuxMaximum = FMath::Clamp(FCString::Atoi(*Valeur), 0, 1000);
 				}
 				else if (Cle.Equals(TEXT("FeuxDureeVert"), ESearchCase::IgnoreCase))
 				{
@@ -1075,6 +1079,7 @@ void ACirculationSpawner::BeginPlay()
 void ACirculationSpawner::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	SetActorTickEnabled(false);
+	if (GetWorld()) { GetWorld()->GetTimerManager().ClearTimer(MinuterieFeux); }
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -1528,7 +1533,7 @@ void ACirculationSpawner::ConduireVehicule(int32 IndexVehicule, float DeltaSecon
 			if (FeuDuNoeud.IsValidIndex(N) && FeuDuNoeud[N] != INDEX_NONE && PhaseDuTroncon.IsValidIndex(Entree) && PhaseDuTroncon[Entree] >= 0)
 			{
 				const FFeuTricolore& Feu = Feux[FeuDuNoeud[N]];
-				const uint8 Etat = EtatFeu(Feu, static_cast<uint8>(PhaseDuTroncon[Entree]), Maintenant);
+				const uint8 Etat = EtatFeu(Feu, static_cast<uint8>(PhaseDuTroncon[Entree]), TempsDesFeux());
 				const float Ligne = D - Vehicule->Longueur * 0.5f - Feu.Retrait;
 				NoeudFeu = N;
 				if (Etat != 0 && Ligne > 0.f)
@@ -1934,7 +1939,7 @@ void ACirculationSpawner::Tick(float DeltaSeconds)
 	{
 		ConduireVehicule(i, DeltaSeconds, PositionJoueur, VueJoueur, bJoueurValide);
 	}
-	MettreAJourFeux();
+	// 01/12/2026 : les lampes des feux sont mises a jour par une minuterie (DessinerFeux), plus a chaque image
 
 	const float Maintenant = GetWorld()->GetTimeSeconds();
 	if (Maintenant >= ProchainRecyclage)
@@ -2039,7 +2044,13 @@ void ACirculationSpawner::ConstruireFeux(int32 NombreMaximum, bool bSeulementGra
 			continue; // toutes les rues dans le meme axe : pas besoin de feu
 		}
 		Feu.Retrait = FMath::Clamp(DemiLargeurMax + 150.f, 450.f, 900.f);
-		Feu.Decalage = FMath::FRand() * 2.f * DemiCycle;
+		// 01/12/2026 : decalage tire de la position du carrefour (et plus au hasard) : le serveur et tous les
+		// joueurs calculent le meme, donc les feux ont la meme couleur partout et le bus navette (conduit par
+		// le serveur) s'arrete au meme rouge que celui que voient les joueurs.
+		{
+			const uint32 Graine = HashCombine(GetTypeHash(FMath::RoundToInt(Centre.X / 100.f)), GetTypeHash(FMath::RoundToInt(Centre.Y / 100.f)));
+			Feu.Decalage = static_cast<float>((Graine * 2654435761u) % 10007u) / 10007.f * 2.f * DemiCycle;
+		}
 		FeuDuNoeud[C.Noeud] = Feux.Num();
 		for (int32 i = 0; i < Feu.Entrees.Num(); ++i)
 		{
@@ -2089,7 +2100,13 @@ void ACirculationSpawner::DessinerFeux()
 	}
 	CouchesFeux.Reset();
 	PosesLampes.Reset();
+	if (GetWorld()) { GetWorld()->GetTimerManager().ClearTimer(MinuterieFeux); }
 	if (Feux.Num() == 0)
+	{
+		return;
+	}
+	// 01/12/2026 : le serveur VPS (sans ecran) ne dessine rien : les feux y existent seulement pour le bus navette.
+	if (GetNetMode() == NM_DedicatedServer)
 	{
 		return;
 	}
@@ -2138,6 +2155,12 @@ void ACirculationSpawner::DessinerFeux()
 		}
 	}
 	MettreAJourFeux();
+	// 4 fois par seconde suffit (avant : a chaque image), et ca continue meme quand la circulation est en pause
+	// (invasion zombie) : le bus navette respecte toujours les feux.
+	if (GetWorld())
+	{
+		GetWorld()->GetTimerManager().SetTimer(MinuterieFeux, this, &ACirculationSpawner::MettreAJourFeux, 0.25f, true);
+	}
 }
 
 uint8 ACirculationSpawner::EtatFeu(const FFeuTricolore& Feu, uint8 Phase, float Temps) const
@@ -2156,7 +2179,7 @@ void ACirculationSpawner::MettreAJourFeux()
 	{
 		return;
 	}
-	const float Temps = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.f;
+	const float Temps = TempsDesFeux();
 	bool bChange[3] = { false, false, false };
 	for (FFeuTricolore& Feu : Feux)
 	{
@@ -2183,4 +2206,78 @@ void ACirculationSpawner::MettreAJourFeux()
 	{
 		if (bChange[c] && IsValid(CouchesFeux[3 + c])) { CouchesFeux[3 + c]->MarkRenderStateDirty(); }
 	}
+}
+
+float ACirculationSpawner::TempsDesFeux() const
+{
+	const UWorld* Monde = GetWorld();
+	if (!Monde)
+	{
+		return 0.f;
+	}
+	if (const AGameStateBase* Etat = Monde->GetGameState())
+	{
+		return Etat->GetServerWorldTimeSeconds();
+	}
+	return Monde->GetTimeSeconds();
+}
+
+float ACirculationSpawner::DistanceAuFeuRouge(FVector Position, FVector Direction, float DemiLongueur, float Vitesse, float DistanceMax, FVector& OutCentre) const
+{
+	OutCentre = FVector::ZeroVector;
+	const FVector Dir = Direction.GetSafeNormal2D();
+	if (Feux.Num() == 0 || Dir.IsNearlyZero())
+	{
+		return -1.f;
+	}
+	const float Temps = TempsDesFeux();
+	const float Portee = DistanceMax + DemiLongueur + 1000.f;
+	float Meilleure = BIG_NUMBER;
+	float Resultat = -1.f;
+	for (const FFeuTricolore& Feu : Feux)
+	{
+		const FVector& Centre = Noeuds[Feu.Noeud].Position;
+		const FVector VersCentre = Centre - Position;
+		if (FMath::Abs(VersCentre.X) > Portee || FMath::Abs(VersCentre.Y) > Portee)
+		{
+			continue;
+		}
+		const float Devant = FVector::DotProduct(FVector(VersCentre.X, VersCentre.Y, 0.f), Dir);
+		const float Ligne = Devant - Feu.Retrait - DemiLongueur;
+		if (Ligne <= 0.f || Ligne > DistanceMax || Devant >= Meilleure)
+		{
+			continue; // deja passe la ligne, trop loin, ou un carrefour plus proche a deja ete trouve
+		}
+		for (int32 i = 0; i < Feu.Entrees.Num(); ++i)
+		{
+			const FTronconRoutier& T = Troncons[Feu.Entrees[i]];
+			const FVector DirEntree = T.Direction.GetSafeNormal2D();
+			if (FVector::DotProduct(DirEntree, Dir) < 0.85f)
+			{
+				continue; // cette rue n'arrive pas dans le sens du vehicule
+			}
+			// Le vehicule est-il sur cette rue (pas sur une rue parallele) ?
+			const float DemiLargeur = T.Decalage > 0.f ? T.Decalage * 2.f : 300.f;
+			const float Ecart = FMath::Abs(FVector::DotProduct(Position - Centre, FVector(-DirEntree.Y, DirEntree.X, 0.f)));
+			if (Ecart > DemiLargeur + 300.f)
+			{
+				continue;
+			}
+			Meilleure = Devant;
+			Resultat = -1.f;
+			OutCentre = Centre;
+			const uint8 Etat = EtatFeu(Feu, Feu.Phases[i], Temps);
+			if (Etat != 0)
+			{
+				// Rouge : on s'arrete sauf si c'est impossible meme en freinant fort ; orange : seulement sans piler.
+				const float Freinage = (Etat == 2) ? FreinageMax : FreinageConfort;
+				if (Ligne >= FMath::Square(Vitesse) / (2.f * Freinage))
+				{
+					Resultat = Ligne;
+				}
+			}
+			break;
+		}
+	}
+	return Resultat;
 }

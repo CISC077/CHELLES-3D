@@ -51,6 +51,8 @@ struct FReglagesBus
 	bool bCacherVoituresDevant = true;
 	/** Navette : pendant l'invasion zombie, la route est videe (comme avant). */
 	bool bRouteVidePendantInvasion = true;
+	/** 01/12/2026 : les navettes s'arretent aux feux rouges de ChellesCirculation (comme les voitures). */
+	bool bRespecterFeuxRouges = true;
 };
 
 /** Une porte du bus (vue sur chaque machine). */
@@ -203,6 +205,12 @@ protected:
 	bool bArretsCales = false;
 	float ProchainCalage = 0.f;
 	void CalerLesArrets();
+
+	/** 01/12/2026 : feux rouges (fonction DistanceAuFeuRouge du Circulation Spawner, appelee par son nom). */
+	TWeakObjectPtr<AActor> SpawnerFeux;
+	float ProchaineRechercheSpawner = 0.f;
+	/** Distance (cm) entre l'avant du bus et la ligne d'arret d'un feu rouge devant lui, -1 si la voie est libre. */
+	float DistanceAuFeuRouge(float DemiLongueur);
 
 	void RetirerVoitures();
 	void RemettreVoitures();

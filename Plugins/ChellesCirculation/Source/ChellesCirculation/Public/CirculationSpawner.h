@@ -170,6 +170,19 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Circulation|Feux", meta = (ClampMin = "0", ClampMax = "10"))
 	float FeuDureeRougePartout = 2.f;
 
+	/**
+	 * 01/12/2026 (feux partout) : pour les autres vehicules (bus navette du plugin ChellesBus).
+	 * Un vehicule en Position, qui roule dans Direction, doit-il s'arreter a un feu ?
+	 * Renvoie la distance (cm) entre l'avant du vehicule (DemiLongueur devant Position) et la ligne d'arret
+	 * si le feu devant lui est rouge (ou orange et qu'il peut s'arreter sans piler), sinon -1.
+	 * OutCentre = centre du carrefour (pour verifier que le vehicule passe bien par la).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Circulation|Feux")
+	float DistanceAuFeuRouge(FVector Position, FVector Direction, float DemiLongueur, float Vitesse, float DistanceMax, FVector& OutCentre) const;
+
+	/** Heure commune a tous les joueurs (celle du serveur) : les feux ont la meme couleur sur toutes les machines. */
+	float TempsDesFeux() const;
+
 	/** Formes du moteur pour dessiner les feux (remplies automatiquement). */
 	UPROPERTY(EditAnywhere, AdvancedDisplay, Category = "Circulation|Feux")
 	UStaticMesh* FeuMeshPoteau = nullptr;
@@ -310,6 +323,8 @@ protected:
 	TArray<UInstancedStaticMeshComponent*> CouchesFeux;
 	/** Pose de chaque lampe allumee (index lampe * 3 + couleur). */
 	TArray<FTransform> PosesLampes;
+	/** 01/12/2026 : les lampes changent de couleur 4 fois par seconde (minuterie, meme si la circulation est en pause). */
+	FTimerHandle MinuterieFeux;
 
 	int32 VoituresRestantesAFaireApparaitre = 0;
 	float ProchainRecyclage = 0.f;
