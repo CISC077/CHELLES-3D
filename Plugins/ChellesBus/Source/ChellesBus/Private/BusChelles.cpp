@@ -89,6 +89,7 @@ namespace
 			else if (Cle == TEXT("PortesAutomatiques")) R.bPortesAutomatiques = EstOui(Valeur);
 			else if (Cle == TEXT("CacherVoituresDevantLeBus")) R.bCacherVoituresDevant = EstOui(Valeur);
 			else if (Cle == TEXT("RouteVidePendantInvasion")) R.bRouteVidePendantInvasion = EstOui(Valeur);
+			else if (Cle == TEXT("RespecterFeuxRouges")) R.bRespecterFeuxRouges = EstOui(Valeur);
 		}
 		UE_LOG(LogBusChelles, Log, TEXT("[Bus] Reglages lus : %s (navette %s, %s, vitesse %.0f km/h, attente %.0f s dehors / %.0f s dedans, touche %s)."),
 			*Chemin, GReglages.bNavette ? TEXT("Oui") : TEXT("Non"), GReglages.bDeuxSens ? TEXT("2 bus") : TEXT("1 bus"),
@@ -1054,6 +1055,20 @@ void ABusChelles::TickServeur(float DeltaSeconds)
 
 		float VCible = FMath::Min(VMax, FMath::Sqrt(2.f * Freinage * FMath::Max(0.f, Reste - 20.f)) + 40.f);
 		float Frein = Freinage;
+		// 01/12/2026 : feu rouge devant (sauf si l'arret de bus vient avant la ligne du feu)
+		if (R.bRespecterFeuxRouges)
+		{
+			const float DemiLongueur = BoiteLocale.IsValid ? FMath::Clamp(BoiteLocale.Max.X, 200.f, 900.f) : 600.f;
+			const float Ligne = DistanceAuFeuRouge(DemiLongueur);
+			if (Ligne >= 0.f && Ligne + DemiLongueur < Reste)
+			{
+				VCible = FMath::Min(VCible, FMath::Sqrt(2.f * Freinage * FMath::Max(0.f, Ligne - 60.f)));
+				if (VCible < Vitesse - 1.f && FMath::Square(Vitesse) / (2.f * Freinage) > Ligne)
+				{
+					Frein = FreinageUrgence; // feu passe au rouge un peu tard : on freine plus fort
+				}
+			}
+		}
 		if (JoueurDevantLeBus())
 		{
 			VCible = 0.f; // on ne roule pas sur un joueur
@@ -2029,4 +2044,87 @@ void ABusRelaisChelles::ServeurBasculerPorte_Implementation(int32 Index)
 		It->BasculerPorte(Index, PC->GetPawn());
 		return;
 	}
+}
+
+// =====================================================================================================
+// 01/12/2026 : feux rouges. Le Circulation Spawner (plugin ChellesCirculation) connait les feux ; on appelle
+// sa fonction DistanceAuFeuRouge par son nom (les deux plugins restent independants).
+// =====================================================================================================
+float ABusChelles::DistanceAuFeuRouge(float DemiLongueur)
+{
+	UWorld* Monde = GetWorld();
+	if (!Monde || LongueurTrajet <= 0.f)
+	{
+		return -1.f;
+	}
+	AActor* Spawner = SpawnerFeux.Get();
+	if (!Spawner)
+	{
+		const float Maintenant = Monde->GetTimeSeconds();
+		if (Maintenant < ProchaineRechercheSpawner)
+		{
+			return -1.f;
+		}
+		ProchaineRechercheSpawner = Maintenant + 5.f;
+		UClass* Classe = TrouverClasse(TEXT("/Script/ChellesCirculation.CirculationSpawner"));
+		if (!Classe)
+		{
+			return -1.f;
+		}
+		for (TActorIterator<AActor> It(Monde, Classe); It; ++It)
+		{
+			Spawner = *It;
+			break;
+		}
+		if (!Spawner)
+		{
+			return -1.f;
+		}
+		SpawnerFeux = Spawner;
+	}
+	UFunction* Fonction = Spawner->FindFunction(TEXT("DistanceAuFeuRouge"));
+	if (!Fonction)
+	{
+		return -1.f; // ancienne version de ChellesCirculation (sans feux partout)
+	}
+	FStructProperty* PPosition = FindFProperty<FStructProperty>(Fonction, TEXT("Position"));
+	FStructProperty* PDirection = FindFProperty<FStructProperty>(Fonction, TEXT("Direction"));
+	FFloatProperty* PDemiLongueur = FindFProperty<FFloatProperty>(Fonction, TEXT("DemiLongueur"));
+	FFloatProperty* PVitesse = FindFProperty<FFloatProperty>(Fonction, TEXT("Vitesse"));
+	FFloatProperty* PDistanceMax = FindFProperty<FFloatProperty>(Fonction, TEXT("DistanceMax"));
+	FStructProperty* PCentre = FindFProperty<FStructProperty>(Fonction, TEXT("OutCentre"));
+	FFloatProperty* PRetour = CastField<FFloatProperty>(Fonction->GetReturnProperty());
+	if (!PPosition || !PDirection || !PDemiLongueur || !PVitesse || !PDistanceMax || !PCentre || !PRetour)
+	{
+		return -1.f;
+	}
+
+	const FVector Position = PointA(Parcouru);
+	const FVector Direction = (PointA(Parcouru + 300.f) - PointA(Parcouru - 300.f)).GetSafeNormal2D();
+	if (Direction.IsNearlyZero())
+	{
+		return -1.f;
+	}
+	TArray<uint8> Parametres;
+	Parametres.SetNumZeroed(Fonction->ParmsSize);
+	uint8* Bloc = Parametres.GetData();
+	*PPosition->ContainerPtrToValuePtr<FVector>(Bloc) = Position;
+	*PDirection->ContainerPtrToValuePtr<FVector>(Bloc) = Direction;
+	PDemiLongueur->SetPropertyValue_InContainer(Bloc, DemiLongueur);
+	PVitesse->SetPropertyValue_InContainer(Bloc, Vitesse);
+	PDistanceMax->SetPropertyValue_InContainer(Bloc, 6000.f);
+	Spawner->ProcessEvent(Fonction, Bloc);
+	const float Ligne = PRetour->GetPropertyValue_InContainer(Bloc);
+	if (Ligne < 0.f)
+	{
+		return -1.f;
+	}
+	// Le carrefour est-il vraiment sur le trajet du bus (et pas tout droit alors que le bus tourne avant) ?
+	const FVector Centre = *PCentre->ContainerPtrToValuePtr<FVector>(Bloc);
+	const float Devant = FVector::DotProduct(Centre - Position, Direction);
+	if (FVector::DistSquared2D(PointA(Parcouru + Devant), Centre) > FMath::Square(1200.f))
+	{
+		return -1.f;
+	}
+	return Ligne;
 }
