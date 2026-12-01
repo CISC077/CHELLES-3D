@@ -125,6 +125,32 @@ void SPouvoirsHud::Icone(FSlateWindowElementList& Sortie, int32 Couche, const FG
 		Trait({ Centre + FVector2D(-0.85f * R, R), Centre + FVector2D(-0.35f * R, 0.f), Centre + FVector2D(0.15f * R, R) }, 2.5f);
 		Trait({ Centre + FVector2D(-0.15f * R, R), Centre + FVector2D(0.35f * R, 0.f), Centre + FVector2D(0.85f * R, R) }, 2.5f);
 		break;
+	case ChellesPouvoirs::Laser: // 01/12/2026 : un oeil et deux rayons (LASER DES YEUX)
+	{
+		TArray<FVector2D> Oeil;
+		for (int32 i = 0; i <= 12; ++i)
+		{
+			const float X = -R + 2.f * R * i / 12.f;
+			Oeil.Add(Centre + FVector2D(X, -0.45f * R * FMath::Cos(X / R * PI * 0.5f) - 0.25f * R));
+		}
+		for (int32 i = 12; i >= 0; --i)
+		{
+			const float X = -R + 2.f * R * i / 12.f;
+			Oeil.Add(Centre + FVector2D(X, 0.45f * R * FMath::Cos(X / R * PI * 0.5f) - 0.25f * R));
+		}
+		Trait(Oeil, 2.f);
+		Cercle(Centre + FVector2D(0.f, -0.25f * R), 0.22f * R);
+		Trait({ Centre + FVector2D(-0.15f * R, 0.1f * R), Centre + FVector2D(-0.55f * R, R) }, 2.5f);
+		Trait({ Centre + FVector2D(0.15f * R, 0.1f * R), Centre + FVector2D(0.55f * R, R) }, 2.5f);
+		break;
+	}
+	case ChellesPouvoirs::Lasso: // 01/12/2026 : une boucle de corde et un eclair (LASSO ELECTRIQUE)
+	{
+		Cercle(Centre + FVector2D(0.25f * R, -0.3f * R), 0.55f * R);
+		Trait({ Centre + FVector2D(-0.2f * R, 0.f), Centre + FVector2D(-0.55f * R, 0.45f * R), Centre + FVector2D(-0.35f * R, 0.75f * R), Centre + FVector2D(-0.8f * R, R) }, 2.5f);
+		Trait({ Centre + FVector2D(0.55f * R, 0.25f * R), Centre + FVector2D(0.3f * R, 0.6f * R), Centre + FVector2D(0.6f * R, 0.6f * R), Centre + FVector2D(0.35f * R, R) }, 2.f);
+		break;
+	}
 	case ChellesPouvoirs::Gel: // flocon
 	default:
 		for (int32 i = 0; i < 3; ++i)
@@ -205,7 +231,7 @@ int32 SPouvoirsHud::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 	for (int32 i = 0; i < NombrePouvoirs; ++i)
 	{
 		const FInfoPouvoir& P = Pouvoir(i);
-		const bool bDebloque = Niveau >= P.Niveau;
+		const bool bDebloque = EstDebloque(i, Etat.XP); // 2026-11-22 : tout ouvert si TousLesPouvoirs=Oui
 		const FVector2D Case = Coin + FVector2D(14.f + i * (TailleCase + Ecart), 44.f);
 		const FVector2D Milieu = Case + FVector2D(TailleCase * 0.5f, TailleCase * 0.5f - 4.f);
 
@@ -223,7 +249,9 @@ int32 SPouvoirsHud::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 		}
 		if (Etat.Effet[i] > 0.f)
 		{
-			Ecrire(Sortie, Couche + 6, G, Milieu, HudDuree(Etat.Effet[i]), PoliceTitre, HudOr, 0.5f);
+			// Vol sans limite : pas de compte a rebours, juste "VOL"
+			const bool bSansFin = Etat.Effet[i] > DureeVolSansLimite * 0.5f;
+			Ecrire(Sortie, Couche + 6, G, Milieu, bSansFin ? FString(TEXT("VOL")) : HudDuree(Etat.Effet[i]), PoliceTitre, HudOr, 0.5f);
 		}
 		if (!bDebloque)
 		{
@@ -248,7 +276,7 @@ int32 SPouvoirsHud::OnPaint(const FPaintArgs& Args, const FGeometry& G, const FS
 	}
 
 	Ecrire(Sortie, Couche + 3, G, FVector2D(Coin.X + Largeur * 0.5f, Coin.Y - 12.f),
-		TEXT("J : UTILISER LE POUVOIR     Y : CHANGER DE POUVOIR"), PolicePetite, FLinearColor(0.8f, 0.85f, 0.95f, 0.85f), 0.5f);
+		TEXT("P : UTILISER LE POUVOIR     Y : CHANGER DE POUVOIR"), PolicePetite, FLinearColor(0.8f, 0.85f, 0.95f, 0.85f), 0.5f);
 
 	// --- Petit message au-dessus du panneau ---
 	if (!Etat.Info.IsEmpty() && Etat.AgeInfo < 3.5f)

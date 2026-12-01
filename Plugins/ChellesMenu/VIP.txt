@@ -1,0 +1,34 @@
+﻿# CHELLES 3D - Personnages VIP (25/11/2026)
+# Modifiez avec le Bloc-notes puis relancez le jeu (pas besoin de recompiler).
+# Les lignes qui commencent par # sont des commentaires.
+#
+# CODE = le code a taper dans le lobby. UN SEUL code pour TOUS les VIP.
+#        Il debloque tous les VIP jusqu'a la fermeture du jeu : a retaper a chaque lancement.
+# VIP  = un personnage reserve (son nom comme sur sa carte du lobby).
+#        Pour en ajouter un : une nouvelle ligne VIP=NOM.
+#        Marche aussi pour les heros (ex : VIP=AURORA).
+#        27/11 : VIP=NOM|CODE = en plus, un code PERSONNEL qui ne debloque QUE ce personnage
+#        (ex : VIP=RACHID|8466). Le CODE commun ci-dessus le debloque aussi.
+
+CODE=2468
+
+VIP=MR.SHEMS
+VIP=LENA
+VIP=SOFIA
+# LINDA (29/11) : ex-LUCIA (nom change, trop proche de GTA 6). Corps/animations : dossier LUCIA.
+VIP=LINDA
+VIP=BRENDA
+VIP=REBECCA
+VIP=RACHID|8466
+VIP=PREVOR
+VIP=GINO
+# CISCO (28/11) : fbx Mixamo AVEC SKIN dans Bureau\CISCO_3D\Animations puis Tools\Personnages\CREER_PERSONNAGES.bat
+VIP=CISCO
+# SABRINA (28/11) : Bureau\SABRINA 3D, code commun 2468
+VIP=SABRINA
+# ADMIN (29/11) = ex-RACHDI, le createur du jeu : Bureau\RACHDI 3D, code perso 8466 (le code commun 2468 marche aussi)
+VIP=ADMIN|8466
+# VALERIA (01/12) : laser des yeux + vol + cape noire, code commun 2468
+VIP=VALERIA
+# VENUSIA (01/12) : lasso electrique paralysant + vol, code commun 2468
+VIP=VENUSIA
