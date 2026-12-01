@@ -1,0 +1,54 @@
+# CHELLES 3D - BUS NAVETTE (remplace l'ancien tramway) + bus pendant l'invasion zombie
+# Modifiez une valeur, enregistrez, relancez le jeu (pas besoin de recompiler).
+
+# Oui / Non : tout le plugin (navettes + bus)
+Actif=Oui
+
+# ---------------------------------------------------------------- NAVETTE (depuis le 01/12/2026)
+# Oui = des bus roulent TOUT LE TEMPS sur les routes et s'arretent aux vrais arrets de bus de Chelles
+#       (poses dans la carte Rachid par Tools\Navette\INSTALLER_NAVETTE.bat).
+# Non = comme avant : un seul bus, seulement pendant l'invasion zombie.
+Navette=Oui
+
+# Oui = 2 navettes : NAVETTE 1 dans un sens, NAVETTE 2 dans l'autre sens. Non = une seule navette.
+DeuxSens=Oui
+
+# Oui = les portes s'ouvrent toutes seules a l'arret et se ferment avant le depart
+# (on peut toujours les ouvrir / fermer avec la touche E).
+PortesAutomatiques=Oui
+
+# Oui = les voitures de la circulation juste devant une navette disparaissent le temps qu'elle passe
+CacherVoituresDevantLeBus=Oui
+
+# Oui = pendant l'invasion zombie, toutes les voitures disparaissent (les navettes continuent de rouler)
+RouteVidePendantInvasion=Oui
+
+# ---------------------------------------------------------------- LE BUS
+# Pendant l'invasion (mode Navette=Non), toutes les voitures de la circulation disparaissent (elles reviennent apres)
+RetirerLesVoitures=Oui
+
+# Le bus du pack Bus_sity
+ClasseBus=/Game/Bus_sity/Blueprints/Bus_sity/BP_Bus_sity.BP_Bus_sity_C
+
+# Vitesse en ligne droite (il ralentit tout seul dans les virages et avant les arrets)
+VitesseKmh=30
+
+# Attente a chaque arret
+AttenteJoueurDehorsSecondes=20
+AttenteJoueurDedansSecondes=10
+
+# Touche pour ouvrir / fermer une porte (pres de la porte, bus a l'arret)
+TouchePorte=E
+DistancePorteMetres=3.5
+
+# Hauteur du plancher du bus au-dessus de la route (cm). Si on flotte dans le bus : baisser. Si on s'enfonce : monter.
+HauteurPlancher=35
+
+# Si le bus roule de travers ou a reculons : 90, -90 ou 180
+CorrectionOrientation=0
+
+# Un arret plus loin que cela d'une route est ignore (arret hors de la carte)
+DistanceMaxArretRouteMetres=40
+
+# Message a l'ecran au demarrage
+MessageDepart=Oui
