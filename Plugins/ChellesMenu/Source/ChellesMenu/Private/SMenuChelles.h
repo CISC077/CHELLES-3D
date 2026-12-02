@@ -27,7 +27,8 @@ enum class EEcranMenu : uint8
 	Options,
 	Touches,
 	ConfirmerQuitter,
-	Credits
+	Credits,
+	Tutoriel   // 02/12/2026 : bouton TUTORIEL (histoire, modes, touches...)
 };
 
 enum class EOngletOptions : uint8
@@ -197,6 +198,10 @@ private:
 	TSharedRef<SWidget> EcranTouches();
 	TSharedRef<SWidget> EcranQuitter();
 	TSharedRef<SWidget> EcranCredits();
+	/** 02/12/2026 : TUTORIEL, onglets en colonne a gauche, texte a droite (TutorielChelles). */
+	TSharedRef<SWidget> EcranTutoriel();
+	void ChangerOngletTutoriel(int32 Sens);
+	int32 OngletTutoriel = 0;
 	TSharedRef<SWidget> Curseur(TFunction<float()> Lire, TFunction<void(float)> Ecrire);
 	TSharedRef<SWidget> OngletControles();
 	TSharedRef<SWidget> OngletGraphismes();

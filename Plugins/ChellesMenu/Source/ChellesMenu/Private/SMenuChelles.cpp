@@ -4,6 +4,7 @@
 #include "MenuChelles.h"
 #include "GraphismesChelles.h"
 #include "TouchesChelles.h"
+#include "TutorielChelles.h"
 
 #include "AudioDevice.h"
 #include "Engine/Engine.h"
@@ -1377,6 +1378,12 @@ FReply SMenuChelles::OnKeyDown(const FGeometry& Geometrie, const FKeyEvent& Touc
 		ChangerOnglet(K == EKeys::Gamepad_LeftShoulder ? -1 : 1);
 		return FReply::Handled();
 	}
+	// TUTORIEL (02/12/2026) : TAB / LB / RB = onglet suivant ou precedent (Maj + TAB = precedent)
+	if (Ecran == EEcranMenu::Tutoriel && (K == EKeys::Gamepad_LeftShoulder || K == EKeys::Gamepad_RightShoulder || K == EKeys::Tab))
+	{
+		ChangerOngletTutoriel((K == EKeys::Gamepad_LeftShoulder || Touche.IsShiftDown()) ? -1 : 1);
+		return FReply::Handled();
+	}
 	if (K == EKeys::Escape || K == EKeys::Gamepad_FaceButton_Right || K == EKeys::Gamepad_Special_Left)
 	{
 		Retour();
@@ -1571,6 +1578,7 @@ void SMenuChelles::Retour()
 	case EEcranMenu::Options:
 	case EEcranMenu::ConfirmerQuitter:
 	case EEcranMenu::Credits:
+	case EEcranMenu::Tutoriel:
 		Afficher(EEcranMenu::Principal);
 		break;
 	case EEcranMenu::Touches:
@@ -1720,6 +1728,7 @@ TSharedRef<SWidget> SMenuChelles::Construire(EEcranMenu E)
 	case EEcranMenu::Touches:       return EcranTouches();
 	case EEcranMenu::ConfirmerQuitter: return EcranQuitter();
 	case EEcranMenu::Credits:       return EcranCredits();
+	case EEcranMenu::Tutoriel:      return EcranTutoriel();
 	default:                        return EcranPrincipal();
 	}
 }
@@ -1746,6 +1755,8 @@ TSharedRef<SWidget> SMenuChelles::EcranPrincipal()
 			IConsoleManager::Get().FindConsoleObject(TEXT("Chelles.Construction")) != nullptr) ];
 	}
 	Ligne->AddSlot().AutoWidth().VAlign(VAlign_Center)[ Bouton(FText::FromString(TEXT("OPTIONS")), 40, [this]() { Afficher(EEcranMenu::Options); }) ];
+	// TUTORIEL (02/12/2026) : histoire du jeu, premiers pas, modes et toutes les touches
+	Ligne->AddSlot().AutoWidth().VAlign(VAlign_Center)[ Bouton(FText::FromString(TEXT("TUTORIEL")), 26, [this]() { OngletTutoriel = 0; Afficher(EEcranMenu::Tutoriel); }) ];
 	Ligne->AddSlot().AutoWidth().VAlign(VAlign_Center)[ Bouton(FText::FromString(TEXT("CR\u00C9DITS")), 26, [this]() { Afficher(EEcranMenu::Credits); }) ];
 	Ligne->AddSlot().AutoWidth().VAlign(VAlign_Center)[ Bouton(FText::FromString(TEXT("QUITTER")), 40, [this]() { Afficher(EEcranMenu::ConfirmerQuitter); }) ];
 
@@ -3657,4 +3668,187 @@ TSharedRef<SWidget> SMenuChelles::EcranCredits()
 		]
 		+ SVerticalBox::Slot().AutoHeight()[ LigneCredit(TEXT("PACKS UTILIS\u00C9S"), TEXT("FPS GAME  -  VEHICLE GAME  -  MARKETPLACE")) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 24.f, 0.f, 0.f))[ BoutonRetour() ];
+}
+
+// ---------------------------------------------------------------- TUTORIEL (02/12/2026)
+
+void SMenuChelles::ChangerOngletTutoriel(int32 Sens)
+{
+	const int32 Nombre = ChellesTutoriel::Onglets().Num();
+	if (Nombre <= 0)
+	{
+		return;
+	}
+	OngletTutoriel = ((OngletTutoriel + Sens) % Nombre + Nombre) % Nombre;
+	Son(ESonMenu::Reglage);
+	Afficher(EEcranMenu::Tutoriel);
+}
+
+TSharedRef<SWidget> SMenuChelles::EcranTutoriel()
+{
+	using namespace ChellesTutoriel;
+	const TArray<FOnglet>& Liste = Onglets();
+	if (Liste.Num() == 0)
+	{
+		return SNew(SVerticalBox)
+			+ SVerticalBox::Slot().AutoHeight()[ Titre(FText::FromString(TEXT("TUTORIEL")), FText::FromString(TEXT("// AUCUN TEXTE TROUVÉ"))) ]
+			+ SVerticalBox::Slot().AutoHeight()[ BoutonRetour() ];
+	}
+	OngletTutoriel = FMath::Clamp(OngletTutoriel, 0, Liste.Num() - 1);
+	const FOnglet& Choisi = Liste[OngletTutoriel];
+
+	// Colonne de gauche : un bouton par onglet (disposition inversee, comme OPTIONS)
+	TSharedRef<SVerticalBox> ColonneOnglets = SNew(SVerticalBox);
+	for (int32 i = 0; i < Liste.Num(); ++i)
+	{
+		ColonneOnglets->AddSlot().AutoHeight().HAlign(HAlign_Left)
+		[
+			SNew(SBox)
+			.Padding(FMargin(0.f, 2.f))
+			[
+				Enregistrer(SNew(SBoutonMenu)
+				.Texte(FText::FromString(Liste[i].Nom))
+				.TaillePolice(22)
+				.Onglet(i == OngletTutoriel)
+				.OnClic(FSimpleDelegate::CreateLambda([this, i]()
+				{
+					OngletTutoriel = i;
+					Afficher(EEcranMenu::Tutoriel);
+				})))
+			]
+		];
+	}
+
+	// Partie droite : le texte de l'onglet choisi
+	const float LargeurTexte = 940.f;
+	TSharedRef<SVerticalBox> Texte = SNew(SVerticalBox);
+	for (const FLigne& L : Choisi.Lignes)
+	{
+		switch (L.Type)
+		{
+		case ETypeLigne::Titre:
+			Texte->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(FMargin(0.f, 16.f, 0.f, 6.f))
+			[
+				SNew(STextBlock)
+				.Text(FText::FromString(L.Texte.ToUpper()))
+				.Font(Police(24, Or))
+				.ColorAndOpacity(Or)
+				.ShadowOffset(FVector2D(2.f, 2.f))
+				.ShadowColorAndOpacity(FLinearColor(0.f, 0.f, 0.1f, 0.6f))
+			];
+			break;
+
+		case ETypeLigne::Touche:
+			Texte->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(FMargin(0.f, 3.f))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+				[
+					// La touche sur une plaque jaune, comme une touche de clavier
+					SNew(SBox)
+					.MinDesiredWidth(210.f)
+					.HAlign(HAlign_Left)
+					[
+						SNew(SBorder)
+						.BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
+						.BorderBackgroundColor(Or)
+						.Padding(FMargin(10.f, 3.f))
+						[
+							SNew(STextBlock)
+							.Text(FText::FromString(L.Texte))
+							.Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), 16))
+							.ColorAndOpacity(BleuNuit)
+						]
+					]
+				]
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(FMargin(16.f, 0.f, 0.f, 0.f))
+				[
+					SNew(SBox)
+					.WidthOverride(LargeurTexte - 230.f)
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(L.Detail))
+						.Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 17))
+						.ColorAndOpacity(Blanc)
+						.AutoWrapText(true)
+					]
+				]
+			];
+			break;
+
+		case ETypeLigne::Puce:
+			Texte->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(FMargin(6.f, 3.f, 0.f, 3.f))
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)
+				[
+					SNew(STextBlock)
+					.Text(FText::FromString(TEXT("■  ")))
+					.Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), 13))
+					.ColorAndOpacity(Or)
+				]
+				+ SHorizontalBox::Slot().AutoWidth()
+				[
+					SNew(SBox)
+					.WidthOverride(LargeurTexte - 30.f)
+					[
+						SNew(STextBlock)
+						.Text(FText::FromString(L.Texte))
+						.Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 17))
+						.ColorAndOpacity(Alpha(Blanc, 0.95f))
+						.AutoWrapText(true)
+					]
+				]
+			];
+			break;
+
+		default:
+			Texte->AddSlot().AutoHeight().HAlign(HAlign_Left).Padding(FMargin(0.f, 4.f))
+			[
+				SNew(SBox)
+				.WidthOverride(LargeurTexte)
+				[
+					SNew(STextBlock)
+					.Text(FText::FromString(L.Texte))
+					.Font(FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), 17))
+					.ColorAndOpacity(Alpha(Blanc, 0.9f))
+					.AutoWrapText(true)
+				]
+			];
+			break;
+		}
+	}
+
+	const FString SousTitre = Choisi.SousTitre.IsEmpty()
+		? FString(TEXT("// TAB = ONGLET SUIVANT   MOLETTE = FAIRE DÉFILER   ÉCHAP = RETOUR"))
+		: Choisi.SousTitre.ToUpper() + TEXT("   -   TAB = ONGLET SUIVANT   ÉCHAP = RETOUR");
+
+	return SNew(SVerticalBox)
+		+ SVerticalBox::Slot().AutoHeight()[ Titre(FText::FromString(TEXT("TUTORIEL")), FText::FromString(SousTitre)) ]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top).Padding(FMargin(0.f, 0.f, 30.f, 0.f))
+			[
+				ColonneOnglets
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Top)
+			[
+				// Fond bleu nuit leger sous le texte, pour bien le lire au-dessus du quartier
+				SNew(SBorder)
+				.BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
+				.BorderBackgroundColor(FLinearColor(0.01f, 0.03f, 0.16f, 0.55f))
+				.Padding(FMargin(22.f, 10.f, 14.f, 14.f))
+				[
+					SNew(SBox)
+					.WidthOverride(LargeurTexte + 20.f)
+					.MaxDesiredHeight(500.f)
+					[
+						SNew(SScrollBox)
+						+ SScrollBox::Slot()[ Texte ]
+					]
+				]
+			]
+		]
+		+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 12.f, 0.f, 0.f))[ BoutonRetour() ];
 }
