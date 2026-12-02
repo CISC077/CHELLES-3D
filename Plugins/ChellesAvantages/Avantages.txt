@@ -1,0 +1,48 @@
+﻿# ===========================================================================
+#  CHELLES 3D - CARTES D'AVANTAGES (Bloc-notes, pas besoin de recompiler)
+#  Au début de chaque manche et après chaque mort : choisis 1 carte parmi 3.
+#  La carte dure jusqu'à ta mort ou la manche suivante.
+#  Chaque mort donne 1 POINT DE COMPENSATION : au prochain tirage, une carte
+#  par point devient PUISSANTE (effet plus fort). Les points servent une fois.
+#  Console (touche ²) : Chelles.Avantages          carte en cours
+#                       Chelles.Avantages Tirage   nouvelles cartes (test)
+#                       Chelles.Avantages Points 3 3 points de compensation (test)
+#                       Chelles.Avantages Relire   relire ce fichier
+# ===========================================================================
+
+Avantages.Actif=Oui
+# Des cartes en arrivant dans la partie (Oui / Non)
+Avantages.AuDepart=Oui
+# Des cartes à chaque réapparition après une mort (Oui / Non)
+Avantages.ApresMort=Oui
+# Secondes pour choisir (sinon la première carte est prise)
+Avantages.Secondes=15
+# Points de compensation au plus (0 à 3 ; 0 = jamais de carte puissante)
+Compensation.PointsMax=3
+
+# ---------------------------------------------------------------------------
+# LES CARTES :  Carte.Nom = valeur normale | valeur PUISSANTE   (0 | 0 = carte retirée)
+# Les nouvelles manches sont : nouvelle manche PvP, nouvelle partie du DERNIER REFUGE.
+# ---------------------------------------------------------------------------
+# SPRINTEUR : course + %
+Carte.Sprinteur=10|20
+# KANGOUROU : saut + %
+Carte.Kangourou=25|50
+# BLINDÉ : dégâts reçus - %
+Carte.Blinde=10|20
+# RÉGÉNÉRATION : + vie chaque seconde
+Carte.Regeneration=1|2
+# RAVITAILLÉ : + munitions de mitrailleuse tout de suite puis toutes les 90 s (lance-flammes : 60 % de ce nombre)
+Carte.Ravitaille=80|160
+# SECOND SOUFFLE : une fois, quand tu passes sous 25 % de vie, tu remontes à ce % de vie
+Carte.SecondSouffle=50|80
+# PACTOLE : + RUBIX tout de suite
+Carte.Pactole=25|60
+# ÉRUDIT : + XP tout de suite (pouvoirs)
+Carte.Erudit=40|100
+
+# ---------------------------------------------------------------------------
+# SONS
+# ---------------------------------------------------------------------------
+Son.Carte=/Game/Sounds/InterfaceAudio/Mono/UI_Countdown_Cue.UI_Countdown_Cue
+Son.Choix=/Game/Sounds/InterfaceAudio/Mono/UI_LapComplete_Cue.UI_LapComplete_Cue
