@@ -40,7 +40,7 @@ static const TCHAR* const GTutorielDefaut[] =
 	TEXT("== Pendant la partie"),
 	TEXT("- INVASION DE ZOMBIES : toutes les 2 heures, la sir\u00E8ne sonne. Un bus vient chercher les survivants aux arr\u00EAts. Le COLOSSE arrive \u00E0 la fin."),
 	TEXT("- DERNIER REFUGE : survie par vagues avec score, achats et classement en ligne."),
-	TEXT("- MISSIONS (F10) : d\u00E9fendre la mairie, chasser les zombies, escorter."),
+	TEXT("- MISSIONS (F10) : d\u00E9fendre la mairie, chasser les zombies."),
 	TEXT("- COURSES DE RUE (touche D\u00E9but) : courses dans les rues, avec records."),
 	TEXT("- PVP : manches entre joueurs, si celui qui h\u00E9berge l'a activ\u00E9."),
 	TEXT("- MODE PHOTO (F12) : la partie se fige, tu prends de belles photos."),

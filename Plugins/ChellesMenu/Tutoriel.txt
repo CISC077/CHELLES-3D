@@ -52,7 +52,7 @@ Toi, tu es un habitant de Chelles. Tu commences comme simple Habitant, puis tu g
 == Pendant la partie
 - INVASION DE ZOMBIES : toutes les 2 heures, la sirène sonne. Un bus vient chercher les survivants aux arrêts. Le COLOSSE arrive à la fin.
 - DERNIER REFUGE : survie par vagues avec score, achats et classement en ligne.
-- MISSIONS (F10) : défendre la mairie, chasser les zombies, escorter.
+- MISSIONS (F10) : défendre la mairie, chasser les zombies.
 - COURSES DE RUE (touche Début) : courses dans les rues, avec records.
 - PVP : manches entre joueurs, si celui qui héberge l'a activé.
 - MODE PHOTO (F12) : la partie se fige, tu prends de belles photos.
