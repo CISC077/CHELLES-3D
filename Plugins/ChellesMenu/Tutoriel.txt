@@ -1,0 +1,199 @@
+﻿# ==========================================================================
+#  CHELLES 3D - TUTORIEL (bouton TUTORIEL du menu)
+#  Tu peux modifier ce fichier avec le Bloc-notes, puis relancer le jeu.
+#  Si ce fichier manque (jeu exporté), le jeu affiche la même chose
+#  car le texte est aussi gardé dans le plugin.
+#
+#  Mode d'emploi :
+#   [NOM DE L'ONGLET|// petite phrase sous le titre]  = nouvel onglet
+#   == Titre                                          = titre jaune
+#   TOUCHE :: ce qu'elle fait                         = ligne de touche
+#   - texte                                           = ligne avec un point
+#   autre texte                                       = paragraphe
+#   # au début                                        = commentaire (ignoré)
+# ==========================================================================
+
+[HISTOIRE|// CHELLES, 77 : TON QUARTIER EN 3D]
+== Un jeu né dans un vrai quartier
+CHELLES 3D recrée le quartier de Chelles (Seine-et-Marne) rue par rue : l'avenue Gambetta, la mairie, le tabac Le Larzac, la pharmacie du Centre, le Carrefour City, les Tournelles, les arrêts de bus et les feux des carrefours. Tout a été construit à la main sous Unreal Engine 4.27 par MERIDJA Rachid.
+== L'histoire
+Le quartier vivait tranquille. Puis une nuit, une sirène a hurlé et la terre s'est ouverte : des zombies en flammes sont sortis du sol. Depuis, la sirène revient toutes les deux heures.
+Des bandits en combinaison (noir, rouge, jaune, bleu et kaki) profitent du chaos pour prendre les rues. La nuit, dès 22 heures, un LOUP-GAROU rôde dans les zones de forêt et les abris sombres. À la fin des vagues de zombies arrive le COLOSSE, un zombie géant.
+Toi, tu es un habitant de Chelles. Tu commences comme simple Habitant, puis tu gagnes de l'expérience et des pouvoirs jusqu'à devenir la Légende de Chelles.
+== Ton but
+- Survivre aux invasions et protéger le quartier.
+- Monter de niveau : Habitant, Voisin, Gardien du quartier, Fantôme de Chelles, Caméléon, Légende de Chelles.
+- Explorer, ouvrir les caisses et les coffres, réussir les missions et les courses.
+- Jouer seul ou avec tes amis.
+
+[PREMIERS PAS|// DU MENU À LA RUE]
+== Lancer une partie
+- JOUER : ouvre le casier. Choisis ton personnage dans la colonne de gauche, puis sa tenue.
+- VALIDER : choisis SOLO ou MULTI-PLAYER.
+- Un personnage VIP demande un code. Le code se retape à chaque lancement.
+- Échap en jeu ouvre la PAUSE : REPRENDRE, OPTIONS, TUTORIEL, QUITTER...
+== Se repérer à l'écran (le HUD)
+- En haut à gauche : ta vie, ton niveau et ton XP.
+- La barre des pouvoirs : ce que ton niveau a débloqué.
+- En haut à droite : la mini-carte vue du ciel, avec les zombies.
+- En bas à droite : munitions et grenades.
+== Dans les menus
+- Souris : clic gauche pour choisir, clic droit pour revenir au choix précédent d'un réglage.
+- Clavier : flèches pour bouger, Entrée pour valider, Échap pour revenir.
+- Manette : croix pour bouger, A pour valider, B pour revenir.
+- Dans ce TUTORIEL : TAB ou les gâchettes LB / RB changent d'onglet, la molette fait défiler.
+
+[MODES|// TOUTES LES FAÇONS DE JOUER]
+== Dans le menu
+- SOLO : tout le quartier pour toi tout seul.
+- MULTI-PLAYER : en réseau local (LAN), par adresse IP, ou avec la recherche automatique.
+- SANDBOX : bac à sable pour essayer librement.
+- CONSTRUCTION : murs, sols, rampes et toits en bois, brique ou métal (en solo pour l'instant).
+== Pendant la partie
+- INVASION DE ZOMBIES : toutes les 2 heures, la sirène sonne. Un bus vient chercher les survivants aux arrêts. Le COLOSSE arrive à la fin.
+- DERNIER REFUGE : survie par vagues avec score, achats et classement en ligne.
+- MISSIONS (F10) : défendre la mairie, chasser les zombies.
+- COURSES DE RUE (touche Début) : courses dans les rues, avec records.
+- PVP : manches entre joueurs, si celui qui héberge l'a activé.
+- MODE PHOTO (F12) : la partie se fige, tu prends de belles photos.
+- MON APPARTEMENT (F1) : garde-robe, garage et trophées.
+- CASINO (F7) et SAC À JOUETS (5) : bombe de peinture, fusils rigolos, objets à poser (6).
+== Le monde qui bouge
+- Jour et nuit : la nuit tombe toutes les 10 minutes (6 min de jour, 4 min de nuit).
+- Météo au hasard : soleil, pluie, neige ou tempête de neige.
+- Noël : neige et tenues de fête du 1er décembre au 1er janvier.
+- Caisse du temps de jeu : une caisse cadeau toutes les 30 minutes de jeu.
+
+[TOUCHES|// CLAVIER AZERTY ET SOURIS]
+== Se déplacer
+Z Q S D :: avancer, aller à gauche, reculer, aller à droite
+Souris :: regarder autour de soi
+Espace :: sauter (en l'air avec l'Aile de Chelles : planer)
+Maj :: courir
+C :: s'accroupir
+Ctrl :: ramper / descendre en vol
+F :: s'envoler (héros volants) / voler une voiture
+W :: changer de caméra
+== Combattre
+Clic gauche :: tirer
+Clic droit :: viser
+R :: recharger
+G :: lancer une grenade
+V :: coup au corps à corps
+Molette :: arme suivante / précédente
+TAB :: roue des armes
+3 :: arme lourde suivante (blaster, bazooka, sabre...)
+4 :: frappe aérienne
+O :: changer de tir spécial (laser, feu, glace, foudre)
+X :: flash électrique
+I :: menu ARMEMENTS (inventaire)
+== Pouvoirs, personnage et objets
+P :: utiliser son pouvoir
+Y :: changer de pouvoir
+J :: danser (appuie encore pour la danse suivante)
+K :: apparence suivante
+Alt + K :: changer de look (NOAH, L'INCONNU)
+7 :: lampe
+8 :: jumelles (molette = zoom)
+9 :: grappin
+0 :: kit de soin
+F9 :: poser le fourgon de relève
+Alt + C :: sortir ou ranger les outils de construction
+== Véhicules et monde
+E :: utiliser, ouvrir, monter ou descendre (bus, cheval, voiture...)
+M :: motoneige
+H :: klaxon
+L :: phares / sirène de police
+Retour arrière :: réparer le véhicule
+Suppr :: lâcher le JetPack
+Fin :: ranger ou rappeler le drone
+== Menus, chat et musique
+Échap :: pause
+Entrée :: chat entre joueurs et aide
+B :: chat global (jeu + site chelles3d.fr)
+F1 :: mon appartement
+F10 :: missions
+F11 :: plein écran
+F12 :: mode photo
+N :: couper la musique
+Page haut / Page bas :: volume de la musique
+² :: console
+== Changer une touche
+Va dans OPTIONS, onglet CONTRÔLES, puis RACCOURCIS CLAVIER. Clic sur une ligne puis appuie sur la nouvelle touche. Clic droit = touche d'origine.
+
+[ARMES|// ARMES, POUVOIRS ET ÉQUIPEMENTS]
+== Les armes
+La roue des armes (TAB) contient toutes tes armes. Le menu ARMEMENTS (I) les range par catégorie : tu peux les équiper, les mettre au coffre ou les lâcher.
+- PRÉCIS 77 : fusil de précision à tir rapide.
+- POMPE DE LA MARNE : fusil à pompe.
+- ASSAUT CHELLOIS : fusil automatique.
+- PISTOLET TACTIQUE.
+- CANON FOUDRE : l'éclair saute sur 4 ennemis.
+- LAME DU BOND : l'épée qui fait bondir.
+- Armes lourdes (touche 3) : blaster, bazooka guidé à la souris, sabre lumineux, grenade qui attire les zombies.
+== Les pouvoirs (avec l'XP)
+Tu gagnes de l'XP en jouant, en tuant des zombies et en ouvrant des caisses.
+- Voisin (100 XP) : ENVOL.
+- Gardien du quartier (250 XP) : BOULE DE FEU.
+- Fantôme de Chelles (500 XP) : EFFET VERRE, invisible 10 secondes.
+- Caméléon (800 XP) : CHANGER D'APPARENCE.
+- Légende de Chelles (1200 XP) : GEL, gèle un joueur 4 secondes.
+Chaque personnage a aussi son pouvoir et sa fonction à lui (vitesse, super saut, régénération...).
+== Les équipements
+- AILE DE CHELLES : Espace en l'air pour planer au-dessus du quartier.
+- RÉANIMATEUR DE POCHE : te sauve du coup fatal.
+- FOURGON DE RELÈVE (F9) : pose-le, tu réapparais à côté.
+- TOURELLE TURET 2026 : offerte après 50 minutes de jeu, à poser depuis le menu I.
+- DRONE COMPAGNON (Fin) : il tire au laser sur les ennemis proches.
+== Où trouver des bonus
+- Caisses BONUS SURVIE un peu partout : vie, munitions, kit, XP.
+- Coffres de butin à ouvrir avec E.
+- Armes et munitions au pied des murs.
+
+[VÉHICULES|// VOITURES, BUS, CHEVAUX...]
+== Conduire
+Z / S :: accélérer / freiner et reculer
+Q / D :: tourner
+Espace :: frein à main
+H :: klaxon
+L :: phares (sirène dans la voiture de police)
+Retour arrière :: réparer
+== Ce qui roule à Chelles
+- Les voitures de la circulation : appuie sur F pour en voler une. Attention, la police te recherche !
+- Deux bus navettes font le tour du quartier, un dans chaque sens, aux vrais arrêts. C'est gratuit : monte !
+- Les feux tricolores marchent à tous les carrefours. Voitures et bus s'arrêtent au rouge.
+- Six chevaux se promènent dans les parcs et les forêts : E pour monter. Le cheval FEU va deux fois plus vite.
+- La motoneige (M), les JetPacks à ramasser (Suppr pour lâcher) et la voiture de police.
+
+[PERSONNAGES|// CHOISIS TON HÉROS DANS LE CASIER]
+== Créer son look
+Dans le casier, choisis FÉMININ ou MASCULIN, puis le visage, les cheveux, le haut, le bas, les chaussures, le chapeau et les lunettes. Le bouton ALÉATOIRE fait un look surprise. En multijoueur, les autres voient ta tenue.
+== Les héros
+- SPIDER-MALE, SPIDER-FEMELLE, PANTERA, FLASH ÉCLAIR, FLAMME FIRE.
+- LENA, SOFIA, LINDA, BRENDA, REBECCA, PREVOR, GINO, SABRINA, NOAH, L'INCONNU...
+- VALERIA : laser des yeux et vol. VENUSIA : lasso électrique qui paralyse. VIPER : boules de feu avec les poings.
+== Les personnages VIP
+Une carte VIP demande un code. Le code est donné par le créateur du jeu (Discord).
+== Partir autrement
+Dans le casier, tu peux aussi partir en MOTONEIGE, en VOITURE ou à CHEVAL.
+
+[MULTIJOUEUR|// JOUER ENSEMBLE]
+== Rejoindre une partie
+- MULTI-PLAYER puis LAN LOCAL : les parties de ta maison.
+- ADRESSE IP : tape l'adresse de celui qui héberge.
+- SEARCH : cherche tout seul une partie et propose de la rejoindre.
+== Parler aux autres
+- Entrée : chat entre joueurs de la partie, et l'aide Tuto & Astuces.
+- B : chat global, avec tous les joueurs et les visiteurs du site chelles3d.fr.
+== PVP
+Celui qui héberge choisit le PVP dans OPTIONS, onglet JEU. Une manche dure 10 minutes. Un joueur à terre peut être sauvé par un ami qui jette un kit de survie près de lui.
+
+[ASTUCES|// POUR BIEN DÉMARRER]
+- Ton PC rame ? OPTIONS, GRAPHISMES : choisis BAS ou clique sur DÉTECTER MON PC.
+- Vise la tête des zombies : un seul tir suffit.
+- La nuit, reste loin des forêts : le loup-garou n'a pas de pitié.
+- Pendant l'invasion, cours vers un arrêt de bus : le bus vient chercher les survivants.
+- Ouvre les caisses BONUS SURVIE quand ta vie est basse.
+- Joue longtemps : la caisse du temps de jeu tombe toutes les 30 minutes et la tourelle est offerte à 50 minutes.
+- Perdu ? Ouvre la mini-carte et suis les arrêts de bus.
+- Rejoins le Discord CHELLES 3D pour les nouveautés et les codes.
