@@ -495,7 +495,7 @@ void AGestionTourellesCites::Analyser()
 		Depart = FVector2D(It->GetActorLocation());
 		break;
 	}
-	UNavigationSystemV1* Nav = UNavigationSystemV1::GetCurrent<UNavigationSystemV1>(W);
+	UNavigationSystemV1* Nav = Cast<UNavigationSystemV1>(W->GetNavigationSystem());
 	const bool bNavMesh = Nav && Nav->GetDefaultNavDataInstance(FNavigationSystem::DontCreate) != nullptr;
 
 	TArray<int32> CiteDeCase;
