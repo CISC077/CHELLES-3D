@@ -1,0 +1,61 @@
+﻿# ===========================================================================
+#  CHELLES 3D - CAISSE DU TEMPS DE JEU : réglages (Bloc-notes, pas besoin de recompiler)
+#  Dans le jeu, console (touche au-dessus de Tab) : Chelles.CaisseTemps Relire  pour relire ce fichier.
+#  Sur le serveur VPS, c'est le fichier du serveur qui décide de la rareté et du contenu.
+# ===========================================================================
+
+# Oui = une caisse de butin toutes les X minutes de jeu ; Non = désactivé
+Caisse.Active=Oui
+# Minutes de jeu entre deux caisses
+Caisse.Minutes=30
+# Sans bouger ni tourner la caméra pendant ces minutes, le compteur se met en pause (0 = jamais)
+Caisse.AbsenceMinutes=3
+# La caisse s'ouvre quand tu passes à cette distance (mètres)
+Caisse.Distance=2,5
+# Si tu pars plus loin que ça (mètres) pendant 20 secondes, la caisse revient devant toi
+Caisse.Suivre=80
+# Afficher le compteur « CAISSE DANS 12:34 » à droite, sous les RUBIX (Oui / Non)
+Afficher=Oui
+# Un MEUBLE pour l'appartement (plugin ChellesAppartement) dans les caisses : Commune (toutes), Rare (rares et légendaires), Legendaire, ou Non
+Meuble.Des=Rare
+
+# ---------------------------------------------------------------------------
+# RARETÉ : chances (en %) à chaque caisse. Le reste = caisse commune.
+# Toutes les N caisses (4 = toutes les 2 heures de jeu), la caisse est LÉGENDAIRE (0 = jamais).
+# ---------------------------------------------------------------------------
+Chance.Rare=25
+Chance.Legendaire=5
+Legendaire.ToutesLes=4
+
+# ---------------------------------------------------------------------------
+# CONTENU de chaque caisse :
+#   Pieces = mini-maxi (plugin ChellesCommerces ; doublées le week-end)
+#   XP = points d'XP (plugin ChellesPouvoirs)
+#   Vie = Oui pour remettre la vie au maximum
+#   Mitrailleuse / Flammes = munitions des armes lourdes (plugin ChellesArmes)
+# ---------------------------------------------------------------------------
+Commune.Pieces=40-80
+Commune.XP=50
+Commune.Vie=Non
+Commune.Mitrailleuse=50
+Commune.Flammes=0
+
+Rare.Pieces=100-150
+Rare.XP=120
+Rare.Vie=Oui
+Rare.Mitrailleuse=100
+Rare.Flammes=50
+
+Legendaire.Pieces=250-350
+Legendaire.XP=300
+Legendaire.Vie=Oui
+Legendaire.Mitrailleuse=200
+Legendaire.Flammes=100
+
+# ---------------------------------------------------------------------------
+# Modèles et sons (à ne changer que si besoin)
+# ---------------------------------------------------------------------------
+Modele.Caisse=/Game/Low_Poly_Viking_World/Models/Props/Treasure_Chest/SM_Treasure_Chest_01_A.SM_Treasure_Chest_01_A
+Modele.Ouverte=/Game/Low_Poly_Viking_World/Models/Props/Currency/SM_Coin_Treasure_Chest_01.SM_Coin_Treasure_Chest_01
+Son.Arrivee=/Game/Sounds/InterfaceAudio/Mono/UI_CountdownFinish_Cue.UI_CountdownFinish_Cue
+Son.Ouverture=/Game/Sounds/InterfaceAudio/Mono/UI_LapComplete_Cue.UI_LapComplete_Cue

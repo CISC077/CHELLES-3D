@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Chelles Soutien (RUBIX d'equipe)",
+	"Description": "Revenus de soutien : RUBIX pour reanimer, soigner un ami, partager des munitions, rester sur l'objectif (x2) et marquer des ennemis. Reglages dans Soutien.txt.",
+	"Category": "Chelles 3D",
+	"CreatedBy": "CHELLES 3D",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "ChellesSoutien",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}
