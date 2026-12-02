@@ -1,0 +1,60 @@
+﻿# ===========================================================================
+#  CHELLES 3D - RYTHME (Bloc-notes, pas besoin de recompiler)
+#  Niveau 3 de "rendre le jeu plus addictif" :
+#   - réapparition rapide après la mort (balade libre et PvP),
+#   - ÉLIMINÉ / DOUBLÉ / TRIPLÉ + croix au centre + son + petite secousse,
+#   - événements surprise : LARGAGE, BROUILLARD, ADRÉNALINE,
+#   - écran de fin de manche (PvP et Dernier Refuge).
+#  oui / non pour activer ou couper. Les durées sont en secondes.
+#  Console (touche ²) : Chelles.Rythme              infos
+#                       Chelles.Rythme Relire       relit ce fichier
+#                       Chelles.Rythme Largage      largage tout de suite (test)
+#                       Chelles.Rythme Brouillard   brouillard (test)
+#                       Chelles.Rythme Adrenaline   adrénaline (test)
+#                       Chelles.Rythme Bilan        affiche le bilan
+# ===========================================================================
+
+Rythme.Actif = oui
+
+# ---- Réapparition rapide (le DERNIER REFUGE garde ses propres règles)
+Reapparition = oui
+Reapparition.Secondes = 3
+
+# ---- Retour de kill
+Kill.Retour = oui
+# secousse de la caméra (0 = aucune)
+Kill.Secousse = 0.5
+# temps max entre deux éliminations pour une série (DOUBLÉ, TRIPLÉ...)
+Kill.SerieSecondes = 4
+
+# ---- Événements surprise (jamais pendant le Dernier Refuge)
+Evenements = oui
+Evenements.PremierMinutes = 5
+Evenements.EcartMinMinutes = 8
+Evenements.EcartMaxMinutes = 15
+
+# LARGAGE : une caisse orange tombe du ciel près des joueurs.
+# Le premier qui passe dessus : vie au maximum, munitions, RUBIX.
+Largage = oui
+Largage.Rubix = 40
+Largage.Munitions = 100
+Largage.Secondes = 180
+
+# BROUILLARD : 1 minute de brouillard épais
+Brouillard = oui
+Brouillard.Secondes = 60
+Brouillard.Densite = 0.05
+
+# ADRÉNALINE : tout le monde court plus vite
+Adrenaline = oui
+Adrenaline.Secondes = 45
+Adrenaline.Vitesse = 1.3
+
+# ---- Écran de fin de manche (meilleur en éliminations, soins, réanimations,
+#      temps sur l'objectif, munitions données, marquages)
+EcranFin = oui
+EcranFin.Secondes = 12
+
+# ---- Sons
+Son.Kill = /Game/Sounds/InterfaceAudio/Mono/UI_Countdown_Cue.UI_Countdown_Cue
+Son.Evenement = /Game/Sounds/InterfaceAudio/Mono/UI_LapComplete_Cue.UI_LapComplete_Cue
