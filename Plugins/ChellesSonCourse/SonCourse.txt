@@ -1,0 +1,52 @@
+# ================================================================
+#  CHELLES 3D - Son de voiture de course (voitures conduites par un joueur)
+#  Ouvrez ce fichier avec le Bloc-notes, changez une valeur, enregistrez.
+#  Pas besoin de recompiler : relancez la partie (ou console touche ² : Chelles.SonCourse Relire).
+#  Une ligne qui commence par # est un commentaire.
+#  Le son est fabrique par le code : aucun fichier son, aucune marque.
+#  Le volume du joueur se regle dans le menu : OPTIONS > AUDIO > VEHICULES.
+# ================================================================
+
+# Oui = son de course actif, Non = les voitures gardent leur son d'origine
+Actif = Oui
+
+# Volume (1 = normal, 0.5 = moitie, 1.5 = plus fort)
+Volume = 1.0
+
+# Distance (metres) a laquelle on entend encore une voiture de course
+Distance = 90
+
+# --- Le moteur ---
+# Regime au ralenti et au maximum (tours/minute)
+Ralenti = 4200
+RegimeMax = 15000
+# 10 = cri tres aigu (style annees 2000), 8 = un peu moins aigu, 6 = plus grave (style moteurs recents)
+Cylindres = 10
+# Vitesse (km/h) atteinte au dernier rapport, et nombre de rapports de la boite
+VitesseMax = 200
+Rapports = 8
+# Duree du demarreur avant que le moteur s'allume (secondes, 0 = allumage direct)
+DureeDemarreur = 0.8
+# Petarades a l'echappement quand on leve le pied (0 = aucune, 1 = normal, 2 = beaucoup)
+Petarades = 1
+# Sifflement du turbo (0 = aucun, 1 = fort)
+Sifflement = 0.25
+# Grain du moteur (0 = tres lisse, 1 = tres rauque)
+Rugosite = 0.25
+
+# --- Derapage ---
+# Force du crissement des pneus (0 = jamais, 1 = normal, 2 = tres fort)
+Derapage = 1
+# Glisse sur le cote (metres/seconde) a partir de laquelle les pneus crissent (plus petit = crisse plus souvent)
+SeuilGlisse = 2.5
+
+# --- Voitures ignorees (morceaux de noms de Blueprints, separes par des virgules) ---
+# La motoneige et le bus gardent leur son. Les voitures de la circulation ne sont jamais touchees.
+Exclure = Snowmobile, Bus_sity, VehiculeCirculation
+
+# --- Sons d'origine de la voiture mis en pause pendant qu'on conduit ---
+# (moteur du pack, demarrage diesel, crissement du pack, boite de vitesses). Le klaxon H reste.
+SonsCoupes = Engine, Engeine, Moteur, Motor, Diesel, Screech, Skid, Gearbox
+
+# Nombre maximum de voitures de course entendues en meme temps (multijoueur)
+VoituresMax = 6
