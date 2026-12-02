@@ -118,3 +118,52 @@ Caisses.Ecart=25
 Caisses.Flammes=75
 Caisses.Mitrailleuse=100
 Caisses.Modele=
+
+# ---------------------------------------------------------------------------
+# NOUVELLES ARMES CHELLES 3D (2026-12-02) : dans la roue des armes et avec la touche 3.
+# Couleur = couleur de la balle tracante (Rouge,Vert,Bleu de 0 a 255).
+# Console : Chelles.Arsenal Precis | Pompe | Assaut | Tactique | Foudre | Lame
+# ---------------------------------------------------------------------------
+# PRECIS 77 : fusil de precision a tir rapide, degats reduits (maintenir le clic)
+Precis.Degats=40
+Precis.Cadence=0.3
+Precis.Vitesse=32000
+Precis.Couleur=115,200,255
+
+# POMPE DE LA MARNE : fusil a pompe. Degats = par plomb. Ouverture = largeur de la gerbe (degres).
+Pompe.Degats=13
+Pompe.Plombs=9
+Pompe.Ouverture=6
+Pompe.Cadence=0.85
+Pompe.Vitesse=12000
+Pompe.Couleur=255,155,40
+
+# ASSAUT CHELLOIS : fusil d'assaut automatique (maintenir le clic). Dispersion en degres.
+Assaut.Degats=22
+Assaut.Cadence=0.11
+Assaut.Vitesse=18000
+Assaut.Dispersion=1.2
+Assaut.Couleur=255,235,160
+
+# PISTOLET TACTIQUE : un tir precis par clic
+Tactique.Degats=30
+Tactique.Cadence=0.2
+Tactique.Vitesse=15000
+Tactique.Couleur=115,255,220
+
+# CANON FOUDRE : l'eclair touche l'ennemi vise (ou le mur, la voiture...) puis saute vers
+# les ennemis proches. Sauts = ennemis touches en plus. RayonSaut et Portee en cm.
+Foudre.Degats=55
+Foudre.Portee=3500
+Foudre.Sauts=4
+Foudre.RayonSaut=900
+Foudre.Cadence=0.7
+Foudre.Couleur=130,175,255
+
+# LAME DU BOND : chaque coup fait bondir en avant (Bond = force, 0 = pas de bond)
+# puis tranche tout autour. Portee en cm.
+Lame.Degats=70
+Lame.Bond=1500
+Lame.Portee=260
+Lame.Cadence=0.9
+Lame.Couleur=255,190,55

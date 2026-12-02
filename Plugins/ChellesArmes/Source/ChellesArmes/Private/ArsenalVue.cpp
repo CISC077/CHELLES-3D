@@ -215,6 +215,117 @@ void AArsenalVue::Construire(uint8 NouvelleArme, const FReglagesArsenal& R)
 		Lueur = Lumiere(FVector(52.f, 0.f, 0.f), C, 0.f, 120.f);
 		break;
 	}
+	// ---- 02/12/2026 : nouvelles armes CHELLES 3D (formes simples, aucun fichier a importer) ----
+	case Precis:
+	{
+		// Fusil de precision : long canon, lunette, crosse
+		PositionRepos = FVector(30.f, 16.f, -16.f);
+		PoseRepos = FRotator::ZeroRotator;
+		const FLinearColor C = R.PrecisCouleur;
+		Ajouter(Piece(Pivot, Cube, FVector(5.f, 0.f, 0.f), FVector(40.f, 4.f, 7.f), Gris, false));
+		Ajouter(Piece(Pivot, Cylindre, FVector(50.f, 0.f, 1.5f), FVector(56.f, 2.f, 2.f), Noir, false));
+		Ajouter(Piece(Pivot, Cylindre, FVector(77.f, 0.f, 1.5f), FVector(5.f, 3.f, 3.f), Noir, false));
+		Ajouter(Piece(Pivot, Cylindre, FVector(5.f, 0.f, 7.5f), FVector(20.f, 3.6f, 3.6f), Noir, false));
+		Ajouter(Piece(Pivot, Cylindre, FVector(15.5f, 0.f, 7.5f), FVector(1.f, 3.2f, 3.2f), C, true));
+		Ajouter(Piece(Pivot, Cube, FVector(-25.f, 0.f, -2.f), FVector(22.f, 3.6f, 8.f), Gris, false));
+		Ajouter(Piece(Pivot, Cube, FVector(6.f, 0.f, -7.f), FVector(5.f, 3.f, 9.f), Noir, false));
+		Ajouter(Piece(Pivot, Cube, FVector(-6.f, 0.f, -7.f), FVector(4.f, 3.4f, 10.f), Noir, false, FRotator(14.f, 0.f, 0.f)));
+		Ajouter(Piece(Pivot, Cube, FVector(20.f, 2.1f, 0.f), FVector(14.f, 0.4f, 1.2f), C, true));
+		PointBouche->SetRelativeLocation(FVector(80.f, 0.f, 1.5f));
+		Lueur = Lumiere(FVector(80.f, 0.f, 1.5f), FLinearColor(1.f, 0.8f, 0.5f), 0.f, 120.f);
+		break;
+	}
+	case Pompe:
+	{
+		// Fusil a pompe : canon epais, pompe en bois sous le canon, crosse en bois
+		PositionRepos = FVector(30.f, 17.f, -17.f);
+		PoseRepos = FRotator::ZeroRotator;
+		const FLinearColor Bois(0.25f, 0.12f, 0.05f);
+		const FLinearColor C = R.PompeCouleur;
+		Ajouter(Piece(Pivot, Cube, FVector(-3.f, 0.f, 0.f), FVector(22.f, 5.f, 8.f), Gris, false));
+		Ajouter(Piece(Pivot, Cylindre, FVector(28.f, 0.f, 2.f), FVector(52.f, 3.2f, 3.2f), Noir, false));
+		Ajouter(Piece(Pivot, Cylindre, FVector(24.f, 0.f, -2.5f), FVector(22.f, 4.4f, 4.4f), Bois, false));
+		Ajouter(Piece(Pivot, Cube, FVector(-24.f, 0.f, -3.f), FVector(22.f, 4.f, 9.f), Bois, false));
+		Ajouter(Piece(Pivot, Cube, FVector(-8.f, 0.f, -7.f), FVector(4.f, 3.4f, 9.f), Noir, false, FRotator(14.f, 0.f, 0.f)));
+		Ajouter(Piece(Pivot, Cube, FVector(0.f, 2.6f, 1.f), FVector(10.f, 0.4f, 1.5f), C, true));
+		PointBouche->SetRelativeLocation(FVector(55.f, 0.f, 2.f));
+		Lueur = Lumiere(FVector(56.f, 0.f, 2.f), FLinearColor(1.f, 0.7f, 0.3f), 0.f, 160.f);
+		break;
+	}
+	case Assaut:
+	{
+		// Fusil d'assaut : garde-main, chargeur courbe, rail, crosse
+		PositionRepos = FVector(32.f, 16.f, -16.f);
+		PoseRepos = FRotator::ZeroRotator;
+		const FLinearColor Sable(0.42f, 0.36f, 0.24f);
+		const FLinearColor C = R.AssautCouleur;
+		Ajouter(Piece(Pivot, Cube, FVector(2.f, 0.f, 0.f), FVector(34.f, 5.f, 8.f), Noir, false));
+		Ajouter(Piece(Pivot, Cube, FVector(22.f, 0.f, 0.5f), FVector(18.f, 5.6f, 6.f), Sable, false));
+		Ajouter(Piece(Pivot, Cylindre, FVector(36.f, 0.f, 1.5f), FVector(20.f, 2.2f, 2.2f), Noir, false));
+		Ajouter(Piece(Pivot, Cube, FVector(6.f, 0.f, -10.f), FVector(6.f, 3.5f, 13.f), Noir, false, FRotator(-12.f, 0.f, 0.f)));
+		Ajouter(Piece(Pivot, Cube, FVector(-22.f, 0.f, -1.f), FVector(20.f, 3.6f, 7.f), Sable, false));
+		Ajouter(Piece(Pivot, Cube, FVector(2.f, 0.f, 5.f), FVector(22.f, 2.f, 1.5f), Gris, false));
+		Ajouter(Piece(Pivot, Cube, FVector(-4.f, 0.f, -7.f), FVector(4.f, 3.4f, 9.f), Noir, false, FRotator(14.f, 0.f, 0.f)));
+		Ajouter(Piece(Pivot, Cube, FVector(6.f, 0.f, 7.f), FVector(3.f, 2.f, 2.f), C, true));
+		PointBouche->SetRelativeLocation(FVector(47.f, 0.f, 1.5f));
+		Lueur = Lumiere(FVector(48.f, 0.f, 1.5f), FLinearColor(1.f, 0.8f, 0.4f), 0.f, 120.f);
+		break;
+	}
+	case Tactique:
+	{
+		// Pistolet tactique : culasse noire, lampe sous le canon
+		PositionRepos = FVector(34.f, 13.f, -14.f);
+		PoseRepos = FRotator::ZeroRotator;
+		const FLinearColor C = R.TactiqueCouleur;
+		Ajouter(Piece(Pivot, Cube, FVector(3.f, 0.f, 2.f), FVector(20.f, 3.5f, 4.5f), Noir, false));
+		Ajouter(Piece(Pivot, Cube, FVector(2.f, 0.f, -1.5f), FVector(17.f, 3.2f, 3.f), Gris, false));
+		Ajouter(Piece(Pivot, Cube, FVector(-5.f, 0.f, -6.f), FVector(4.5f, 3.4f, 10.f), Noir, false, FRotator(14.f, 0.f, 0.f)));
+		Ajouter(Piece(Pivot, Cylindre, FVector(13.5f, 0.f, 2.5f), FVector(2.f, 1.6f, 1.6f), Metal, false));
+		Ajouter(Piece(Pivot, Cube, FVector(8.f, 0.f, -4.f), FVector(6.f, 3.f, 3.f), Gris, false));
+		Ajouter(Piece(Pivot, Cylindre, FVector(11.2f, 0.f, -4.f), FVector(0.6f, 2.2f, 2.2f), C, true));
+		PointBouche->SetRelativeLocation(FVector(15.f, 0.f, 2.5f));
+		Lueur = Lumiere(FVector(16.f, 0.f, 2.5f), FLinearColor(1.f, 0.8f, 0.4f), 0.f, 100.f);
+		break;
+	}
+	case CanonFoudre:
+	{
+		// Canon foudre : corps rond, bobines lumineuses, deux pointes et une boule d'energie
+		PositionRepos = FVector(30.f, 18.f, -18.f);
+		PoseRepos = FRotator::ZeroRotator;
+		const FLinearColor C = R.FoudreCouleur;
+		const FLinearColor Bleu(0.06f, 0.08f, 0.16f);
+		Ajouter(Piece(Pivot, Cylindre, FVector(6.f, 0.f, 0.f), FVector(36.f, 9.f, 9.f), Bleu, false));
+		for (int32 i = 0; i < 3; ++i)
+		{
+			Ajouter(Piece(Pivot, Cylindre, FVector(-4.f + 9.f * i, 0.f, 0.f), FVector(2.f, 11.f, 11.f), C, true));
+		}
+		Ajouter(Piece(Pivot, Cube, FVector(31.f, 0.f, 4.5f), FVector(16.f, 1.5f, 1.5f), Metal, false));
+		Ajouter(Piece(Pivot, Cube, FVector(31.f, 0.f, -4.5f), FVector(16.f, 1.5f, 1.5f), Metal, false));
+		Ajouter(Piece(Pivot, ChellesArsenalVisuel::Sphere, FVector(30.f, 0.f, 0.f), FVector(4.5f), FLinearColor::White, true));
+		Ajouter(Piece(Pivot, Cube, FVector(0.f, 0.f, 7.f), FVector(12.f, 4.f, 4.f), C, true));
+		Ajouter(Piece(Pivot, Cube, FVector(-6.f, 0.f, -9.f), FVector(4.5f, 3.6f, 10.f), Noir, false, FRotator(14.f, 0.f, 0.f)));
+		PointBouche->SetRelativeLocation(FVector(38.f, 0.f, 0.f));
+		Lueur = Lumiere(FVector(32.f, 0.f, 0.f), C, 300.f, 220.f);
+		break;
+	}
+	case LameBond:
+	{
+		// Lame du bond : epee a lame large, tranchant lumineux, garde doree
+		PositionRepos = FVector(38.f, 20.f, -26.f);
+		PoseRepos = FRotator(-40.f, 0.f, 25.f);
+		const FLinearColor C = R.LameCouleur;
+		const FLinearColor Or(0.75f, 0.55f, 0.15f);
+		Ajouter(Piece(Pivot, Cylindre, FVector(0.f, 0.f, 0.f), FVector(3.6f, 3.6f, 22.f), FLinearColor(0.12f, 0.06f, 0.03f), false, FRotator::ZeroRotator, false));
+		Ajouter(Piece(Pivot, ChellesArsenalVisuel::Sphere, FVector(0.f, 0.f, -12.f), FVector(4.5f), Or, false));
+		Ajouter(Piece(Pivot, Cube, FVector(0.f, 0.f, 12.f), FVector(4.f, 20.f, 3.f), Or, false));
+		Ajouter(Piece(Pivot, Cube, FVector(0.f, 0.f, 61.f), FVector(1.2f, 6.f, 95.f), FLinearColor(0.7f, 0.72f, 0.78f), false));
+		Ajouter(Piece(Pivot, Cube, FVector(0.f, 3.2f, 61.f), FVector(0.6f, 0.8f, 95.f), C, true));
+		Ajouter(Piece(Pivot, Cube, FVector(0.f, -3.2f, 61.f), FVector(0.6f, 0.8f, 95.f), C, true));
+		Ajouter(Piece(Pivot, Cone, FVector(0.f, 0.f, 112.f), FVector(1.2f, 6.f, 10.f), FLinearColor(0.7f, 0.72f, 0.78f), false, FRotator::ZeroRotator, false));
+		PointBouche->SetRelativeLocation(FVector(0.f, 0.f, 60.f));
+		Lueur = Lumiere(FVector(0.f, 0.f, 60.f), C, 150.f, 200.f);
+		break;
+	}
 	default:
 		break;
 	}
@@ -371,6 +482,66 @@ void AArsenalVue::Tick(float DeltaSeconds)
 		}
 		break;
 
+	// ---- 02/12/2026 : nouvelles armes ----
+	case Precis:
+	case Pompe:
+	case Assaut:
+	case Tactique:
+	{
+		// Recul (plus fort pour la pompe et le fusil de precision) + eclair au bout du canon
+		const float Duree = (Arme == Pompe) ? 0.25f : 0.12f;
+		if (T < Duree)
+		{
+			const float K = 1.f - T / Duree;
+			const float Force = (Arme == Pompe) ? 7.f : (Arme == Precis) ? 4.5f : (Arme == Tactique) ? 3.f : 2.f;
+			Position.X -= Force * K;
+			Pose.Pitch += Force * 1.4f * K;
+			if (Lueur)
+			{
+				Lueur->SetIntensity(T < 0.05f ? 2500.f : 0.f);
+			}
+		}
+		else if (Lueur)
+		{
+			Lueur->SetIntensity(0.f);
+		}
+		break;
+	}
+	case CanonFoudre:
+	{
+		if (T < 0.25f)
+		{
+			const float K = 1.f - T / 0.25f;
+			Position.X -= 4.f * K;
+			Pose.Pitch += 5.f * K;
+			if (Lueur)
+			{
+				Lueur->SetIntensity(300.f + 6000.f * K);
+			}
+		}
+		else if (Lueur)
+		{
+			Lueur->SetIntensity(FMath::FRandRange(180.f, 360.f)); // l'energie gresille en attendant
+		}
+		break;
+	}
+	case LameBond:
+	{
+		// Grand coup de taille de droite a gauche
+		if (T < 0.35f)
+		{
+			const float S = T / 0.35f;
+			const float Arc = FMath::Sin(PI * S);
+			Pose.Yaw += -70.f + 140.f * S;
+			Pose.Pitch += 50.f * Arc;
+			Position.Y -= 14.f * Arc;
+			if (Lueur)
+			{
+				Lueur->SetIntensity(150.f + 1500.f * Arc);
+			}
+		}
+		break;
+	}
 	default:
 		break;
 	}

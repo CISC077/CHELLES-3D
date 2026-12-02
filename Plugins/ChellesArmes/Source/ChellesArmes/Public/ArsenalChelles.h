@@ -55,6 +55,10 @@ public:
 	void SabreServeur(AArsenalRelais* Relais, FVector Camera, FVector Direction);
 	void FlammesServeur(AArsenalRelais* Relais, FVector Camera, FVector Direction);
 	void PrendreServeur(AArsenalRelais* Relais, ARatelierArsenal* Ratelier);
+	/** 02/12/2026 : CANON FOUDRE (chaine d'eclairs) et LAME DU BOND (bond + coup). */
+	void FoudreServeur(APawn* Pion, APlayerController* PC, FVector Origine, FVector Direction);
+	void LameServeur(APawn* Pion, APlayerController* PC, FVector Direction);
+	void FrapperLame(APawn* Pion, APlayerController* PC, FVector Direction);
 
 	// ---- Machine du joueur (appele par le relais) ----
 	void AvisLocal(const FString& Texte);

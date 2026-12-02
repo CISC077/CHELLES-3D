@@ -8,6 +8,8 @@
 #include "ArsenalChelles.h"
 #include "CoffresFPS.h"
 #include "CaisseMunitions.h"
+#include "CaisseSurvie.h"
+#include "EquipementsChelles.h"
 #include "ProtectionTireur.h"
 
 namespace
@@ -65,7 +67,7 @@ namespace
 
 	FAutoConsoleCommandWithWorldAndArgs GCommandeArsenal(
 		TEXT("Chelles.Arsenal"),
-		TEXT("Prendre une arme de l'arsenal : Chelles.Arsenal Blaster | Bazooka | Sabre | Grenade | Aucune | Recharger (relit Arsenal.txt)"),
+		TEXT("Prendre une arme de l'arsenal : Chelles.Arsenal Blaster | Bazooka | Sabre | Grenade | Precis | Pompe | Assaut | Tactique | Foudre | Lame | Aucune | Recharger (relit Arsenal.txt)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CommandeArsenal));
 
 	/** Console (25/11/2026) : Chelles.CoffresFPS Liste | Ouvrir  (coffres d'armes du kit FPS_Game) */
@@ -106,6 +108,44 @@ namespace
 		TEXT("Caisses de munitions : Chelles.Caisses Nombre | Relire (relit Arsenal.txt) | Reposer (les reposer ailleurs)"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CommandeCaisses));
 
+	/** Console (30/11/2026) : Chelles.CaissesSurvie Nombre | Liste | Relire | Reposer | Ici  (caisses BONUS SURVIE, modele SM_box) */
+	void CommandeCaissesSurvie(const TArray<FString>& Arguments, UWorld* Monde)
+	{
+		if (!Monde)
+		{
+			return;
+		}
+		for (TActorIterator<ACaissesSurvieGestion> It(Monde); It; ++It)
+		{
+			It->Commande(Arguments);
+			return;
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GCommandeCaissesSurvie(
+		TEXT("Chelles.CaissesSurvie"),
+		TEXT("Caisses BONUS SURVIE : Chelles.CaissesSurvie Nombre | Liste | Relire (relit CaissesSurvie.txt) | Reposer | Ici (pose une caisse devant vous et la garde)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CommandeCaissesSurvie));
+
+	/** Console (02/12/2026) : Chelles.Equipements Etat | Aile | Fourgon | Relire  (aile, reanimateur, fourgon de releve) */
+	void CommandeEquipements(const TArray<FString>& Arguments, UWorld* Monde)
+	{
+		if (!Monde)
+		{
+			return;
+		}
+		for (TActorIterator<AEquipementsChelles> It(Monde); It; ++It)
+		{
+			It->Commande(Arguments);
+			return;
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GCommandeEquipements(
+		TEXT("Chelles.Equipements"),
+		TEXT("Aile de Chelles, reanimateur de poche, fourgon de releve : Chelles.Equipements Etat | Aile (decoller) | Fourgon (le poser) | Relire (relit Equipements.txt)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CommandeEquipements));
+
 	FAutoConsoleCommandWithWorldAndArgs GCommandeArmes(
 		TEXT("Chelles.Armes"),
 		TEXT("Chelles.Armes 0 = armes d'origine du kit FPS_Game, Chelles.Armes 1 = nouvelles apparences."),
@@ -144,6 +184,11 @@ private:
 		{
 			MondeDuJeu->SpawnActor<AArsenalChelles>(AArsenalChelles::StaticClass(), FTransform::Identity, Params);
 		}
+		// Equipements (02/12/2026) : aile de Chelles, reanimateur de poche, fourgon de releve (sur chaque machine)
+		if (!TActorIterator<AEquipementsChelles>(MondeDuJeu))
+		{
+			MondeDuJeu->SpawnActor<AEquipementsChelles>(AEquipementsChelles::StaticClass(), FTransform::Identity, Params);
+		}
 		// Protection du tireur (27/11/2026) : ses propres projectiles ne le touchent plus (bug du sniper)
 		if (!TActorIterator<AProtectionTireur>(MondeDuJeu))
 		{
@@ -153,6 +198,11 @@ private:
 		if (!TActorIterator<ACaissesMunitionsGestion>(MondeDuJeu) && MondeDuJeu->GetNetMode() != NM_Client)
 		{
 			MondeDuJeu->SpawnActor<ACaissesMunitionsGestion>(ACaissesMunitionsGestion::StaticClass(), FTransform::Identity, Params);
+		}
+		// Caisses BONUS SURVIE (30/11/2026, modele SM_box) : posees par le serveur / l'hote / le solo
+		if (!TActorIterator<ACaissesSurvieGestion>(MondeDuJeu) && MondeDuJeu->GetNetMode() != NM_Client)
+		{
+			MondeDuJeu->SpawnActor<ACaissesSurvieGestion>(ACaissesSurvieGestion::StaticClass(), FTransform::Identity, Params);
 		}
 		// Coffres d'armes du kit FPS_Game (25/11/2026) : E ouvre le coffre le plus proche si le kit ne le fait plus
 		if (!TActorIterator<ACoffresFPS>(MondeDuJeu) && MondeDuJeu->GetNetMode() != NM_DedicatedServer)

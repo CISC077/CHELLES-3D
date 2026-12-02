@@ -5,12 +5,14 @@
 #include "ArsenalVisuel.h"
 #include "ArsenalVue.h"
 #include "EffetArsenal.h"
+#include "EclairChelles.h"
 #include "ProjectileArsenal.h"
 #include "RatelierArsenal.h"
 #include "ArmesEffets.h"
 #include "SonArsenalChelles.h"
 
 #include "Camera/CameraComponent.h"
+#include "GameFramework/DamageType.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/AudioComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -18,6 +20,7 @@
 #include "UObject/UnrealType.h"
 #include "Components/InputComponent.h"
 #include "Components/PrimitiveComponent.h"
+#include "Components/SphereComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -27,6 +30,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "InputCoreTypes.h"
+#include "TimerManager.h"
 #include "Styling/CoreStyle.h"
 #include "Widgets/Layout/SBox.h"
 #include "Widgets/SOverlay.h"
@@ -180,6 +184,12 @@ float AArsenalChelles::Cadence(uint8 Quelle) const
 	case Grenade: return Reglages.GrenadeCadence;
 	case LanceFlammes: return Reglages.FlammesCadence;
 	case Mitrailleuse: return Reglages.MitrailleuseCadence;
+	case Precis:   return Reglages.PrecisCadence;
+	case Pompe:    return Reglages.PompeCadence;
+	case Assaut:   return Reglages.AssautCadence;
+	case Tactique: return Reglages.TactiqueCadence;
+	case CanonFoudre:   return Reglages.FoudreCadence;
+	case LameBond:     return Reglages.LameCadence;
 	default:      return 1.f;
 	}
 }
@@ -238,7 +248,7 @@ void AArsenalChelles::Tick(float DeltaSeconds)
 	}
 	else
 	{
-		const TCHAR* Geste = (Arme == Sabre) ? TEXT("frapper") : (Arme == Grenade) ? TEXT("lancer") : (Arme == LanceFlammes) ? TEXT("bruler") : TEXT("tirer");
+		const TCHAR* Geste = (Arme == Sabre || Arme == LameBond) ? TEXT("frapper") : (Arme == Grenade) ? TEXT("lancer") : (Arme == LanceFlammes) ? TEXT("bruler") : TEXT("tirer");
 		const float Force = Puissance(PC);
 		const FString Munitions = (EstArmeLourde(Arme) && !Reglages.bLourdesSansRatelier) ? FString::Printf(TEXT(" (%d)"), ChargeLocale(Arme)) : FString();
 		const FString Bonus = Force > 1.001f ? FString::Printf(TEXT("   -   PUISSANCE +%d %%"), FMath::RoundToInt((Force - 1.f) * 100.f)) : FString();
@@ -250,7 +260,7 @@ void AArsenalChelles::Tick(float DeltaSeconds)
 		{
 			bTenu = false;
 		}
-		if (bTenu && (Arme == Blaster || Arme == Sabre || Arme == Mitrailleuse || Arme == LanceFlammes))
+		if (bTenu && (Arme == Blaster || Arme == Sabre || Arme == Mitrailleuse || Arme == LanceFlammes || Arme == Precis || Arme == Assaut || Arme == CanonFoudre))
 		{
 			EssayerTir(); // rafale tant que le clic est maintenu
 		}
@@ -436,6 +446,12 @@ void AArsenalChelles::Choisir(uint8 NouvelleArme, bool bMessage)
 		case Grenade: Message(TEXT("GRENADE A ZOMBIES : lance-la, elle attire les zombies puis explose")); break;
 		case LanceFlammes: Message(TEXT("LANCE-FLAMMES : maintiens le clic gauche pour cracher le feu (portee 9 m)")); break;
 		case Mitrailleuse: Message(TEXT("MITRAILLEUSE LOURDE : maintiens le clic gauche pour tirer en rafale")); break;
+		case Precis:   Message(TEXT("PRECIS 77 : fusil de precision a tir rapide (maintiens le clic gauche)")); break;
+		case Pompe:    Message(TEXT("POMPE DE LA MARNE : une gerbe de plombs, redoutable de pres")); break;
+		case Assaut:   Message(TEXT("ASSAUT CHELLOIS : maintiens le clic gauche pour tirer en rafale")); break;
+		case Tactique: Message(TEXT("PISTOLET TACTIQUE : un tir precis a chaque clic")); break;
+		case CanonFoudre:   Message(TEXT("CANON FOUDRE : l'eclair touche la cible puis saute vers les ennemis proches")); break;
+		case LameBond:     Message(TEXT("LAME DU BOND : chaque coup te fait bondir en avant et tranche autour de toi")); break;
 		default: break;
 		}
 	}
@@ -731,8 +747,29 @@ void AArsenalChelles::EssayerTir()
 		Relais->ServeurTirer(Grenade, Origine, (Avant + FVector(0.f, 0.f, 0.28f)).GetSafeNormal());
 		break;
 	case Mitrailleuse:
-		Relais->ServeurTirer(Mitrailleuse, Origine, Direction);
+	case Precis:
+	case Pompe:
+	case Assaut:
+	case Tactique:
+	case CanonFoudre:
+		Relais->ServeurTirer(Arme, Origine, Direction);
 		break;
+	case LameBond:
+	{
+		// Le bond part tout de suite chez le joueur (le serveur fait le meme, pas de saccade)
+		Relais->ServeurTirer(LameBond, Camera, Avant);
+		if (ACharacter* Perso = Cast<ACharacter>(Pion))
+		{
+			if (Reglages.LameElan > 0.f && GetNetMode() == NM_Client)
+			{
+				FVector DirBond = Avant.GetSafeNormal2D();
+				Perso->LaunchCharacter(DirBond * Reglages.LameElan + FVector(0.f, 0.f, 250.f + FMath::Clamp(Avant.Z, 0.f, 0.6f) * Reglages.LameElan * 0.6f), true, true);
+			}
+		}
+		USonArsenalChelles::Jouer(this, ChellesArsenalSons::Elan, Origine, 0.9f * Reglages.Volume);
+		USonArsenalChelles::Jouer(this, ChellesArsenalSons::CoupSabre, Origine, 0.8f * Reglages.Volume, 1.25f);
+		break;
+	}
 	case LanceFlammes:
 	{
 		Relais->ServeurFlammes(Camera, Avant);
@@ -812,7 +849,7 @@ void AArsenalChelles::GererRelais()
 void AArsenalChelles::TirServeur(AArsenalRelais* Relais, uint8 Quelle, FVector Origine, FVector Direction)
 {
 	UWorld* W = GetWorld();
-	if (!W || !Relais || !Reglages.bActif || (Quelle != Blaster && Quelle != Bazooka && Quelle != Grenade && Quelle != Mitrailleuse))
+	if (!W || !Relais || !Reglages.bActif || Quelle == Aucune || Quelle == Sabre || Quelle == LanceFlammes || Quelle >= NombreArmes)
 	{
 		return;
 	}
@@ -858,6 +895,80 @@ void AArsenalChelles::TirServeur(AArsenalRelais* Relais, uint8 Quelle, FVector O
 	if (FVector::Dist(Origine, Pion->GetActorLocation()) > 600.f)
 	{
 		Origine = Pion->GetPawnViewLocation() + Direction * 60.f;
+	}
+
+	// ---- 02/12/2026 : nouvelles armes ----
+	if (Quelle == CanonFoudre)
+	{
+		FoudreServeur(Pion, PC, Origine, Direction);
+		return;
+	}
+	if (Quelle == LameBond)
+	{
+		LameServeur(Pion, PC, Direction);
+		return;
+	}
+	if (Quelle == Precis || Quelle == Pompe || Quelle == Assaut || Quelle == Tactique)
+	{
+		int32 Nombre = 1;
+		float Ouverture = 0.f;
+		float VitesseBalle = Reglages.TactiqueVitesse;
+		float DegatsBalle = Reglages.TactiqueDegats;
+		FLinearColor CouleurBalle = Reglages.TactiqueCouleur;
+		uint8 Calibre = 4;
+		switch (Quelle)
+		{
+		case Precis:
+			VitesseBalle = Reglages.PrecisVitesse; DegatsBalle = Reglages.PrecisDegats; CouleurBalle = Reglages.PrecisCouleur; Calibre = 1;
+			break;
+		case Pompe:
+			Nombre = Reglages.PompePlombs; Ouverture = Reglages.PompeOuverture;
+			VitesseBalle = Reglages.PompeVitesse; DegatsBalle = Reglages.PompeDegats; CouleurBalle = Reglages.PompeCouleur; Calibre = 2;
+			break;
+		case Assaut:
+			Ouverture = Reglages.AssautDispersion;
+			VitesseBalle = Reglages.AssautVitesse; DegatsBalle = Reglages.AssautDegats; CouleurBalle = Reglages.AssautCouleur; Calibre = 3;
+			break;
+		default:
+			break;
+		}
+		const float ForceBalle = Puissance(PC);
+		TArray<AProjectileArsenal*> Gerbe;
+		for (int32 i = 0; i < Nombre; ++i)
+		{
+			const FVector Dir = Ouverture > 0.f ? FMath::VRandCone(Direction, FMath::DegreesToRadians(Ouverture)) : Direction;
+			const FTransform DepartBalle(Dir.Rotation(), Origine);
+			FActorSpawnParameters ParamsBalle;
+			ParamsBalle.Owner = Pion;
+			ParamsBalle.Instigator = Pion;
+			ParamsBalle.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			ParamsBalle.bDeferConstruction = true;
+			AProjectileArsenal* Balle = W->SpawnActor<AProjectileArsenal>(AProjectileArsenal::StaticClass(), DepartBalle, ParamsBalle);
+			if (!Balle)
+			{
+				continue;
+			}
+			Balle->Arme = Blaster; // meme projectile que le blaster, dessine comme une balle tracante
+			Balle->Calibre = (i == 0) ? Calibre : 5; // un seul coup de feu pour toute la gerbe
+			Balle->bToucherJoueurs = ChellesArsenalDegats::PvpActif(W);
+			Balle->Vitesse = VitesseBalle;
+			Balle->Degats = DegatsBalle * ForceBalle;
+			Balle->Couleur = CouleurBalle.ToFColor(true);
+			Balle->FinishSpawning(DepartBalle);
+			Gerbe.Add(Balle);
+		}
+		// Les plombs d'une meme gerbe partent du meme point : ils ne doivent pas se cogner entre eux
+		for (AProjectileArsenal* A : Gerbe)
+		{
+			for (AProjectileArsenal* B : Gerbe)
+			{
+				if (A != B && A->Sphere)
+				{
+					A->Sphere->IgnoreActorWhenMoving(B, true);
+				}
+			}
+		}
+		return;
 	}
 
 	const FTransform Depart(Direction.Rotation(), Origine);
@@ -1038,7 +1149,7 @@ void AArsenalChelles::Commande(const TArray<FString>& Arguments)
 	}
 	if (Ordre.IsEmpty())
 	{
-		Message(TEXT("Chelles.Arsenal Blaster | Bazooka | Sabre | Grenade | LanceFlammes | Mitrailleuse | Aucune | Remplir | Recharger"));
+		Message(TEXT("Chelles.Arsenal Blaster | Bazooka | Sabre | Grenade | LanceFlammes | Mitrailleuse | Precis | Pompe | Assaut | Tactique | Foudre | Lame | Aucune | Remplir | Recharger"));
 		return;
 	}
 	if (Ordre.Equals(TEXT("Remplir"), ESearchCase::IgnoreCase))
@@ -1560,4 +1671,234 @@ void AArsenalChelles::ArreterSonFlammes()
 		SonFlammes->FadeOut(0.2f, 0.f);
 	}
 	SonFlammes.Reset();
+}
+// =====================================================================================
+//  02/12/2026 : CANON FOUDRE et LAME DU BOND (serveur)
+// =====================================================================================
+
+void AArsenalChelles::FoudreServeur(APawn* Pion, APlayerController* PC, FVector Origine, FVector Direction)
+{
+	UWorld* W = GetWorld();
+	if (!W || !Pion)
+	{
+		return;
+	}
+	const bool bJoueurs = ChellesArsenalDegats::PvpActif(W);
+	const FVector Oeil = Pion->GetPawnViewLocation();
+	float Degats = Reglages.FoudreDegats * Puissance(PC);
+	TArray<FVector> Chemin;
+	Chemin.Add(Origine);
+
+	FCollisionQueryParams Requete(SCENE_QUERY_STAT(FoudreChelles), false, Pion);
+
+	// 1) Premiere cible : l'ennemi visible le plus proche du viseur (cone de 9 degres), a portee
+	APawn* Courant = nullptr;
+	float Meilleur = -1.f;
+	const float ConeMin = FMath::Cos(FMath::DegreesToRadians(9.f));
+	for (TActorIterator<APawn> It(W); It; ++It)
+	{
+		APawn* P = *It;
+		if (!ChellesArsenalDegats::PeutBlesser(P, Pion, bJoueurs))
+		{
+			continue;
+		}
+		const FVector Vers = P->GetActorLocation() - Oeil;
+		const float D = Vers.Size();
+		if (D < 1.f || D > Reglages.FoudrePortee)
+		{
+			continue;
+		}
+		const float Alignement = FVector::DotProduct(Vers / D, Direction);
+		if (Alignement < ConeMin)
+		{
+			continue;
+		}
+		FCollisionQueryParams RequeteVue = Requete;
+		RequeteVue.AddIgnoredActor(P);
+		FHitResult Mur;
+		if (W->LineTraceSingleByChannel(Mur, Oeil, P->GetActorLocation(), ECC_Visibility, RequeteVue))
+		{
+			continue; // cache derriere un mur
+		}
+		const float Note = Alignement - 0.02f * D / Reglages.FoudrePortee;
+		if (Note > Meilleur)
+		{
+			Meilleur = Note;
+			Courant = P;
+		}
+	}
+
+	// 2) Personne dans le viseur : l'eclair frappe ce qu'il y a devant (mur, voiture, objet...)
+	if (!Courant)
+	{
+		FHitResult Impact;
+		const FVector Fin = Oeil + Direction * Reglages.FoudrePortee;
+		if (W->LineTraceSingleByChannel(Impact, Oeil, Fin, ECC_Visibility, Requete))
+		{
+			Chemin.Add(Impact.ImpactPoint);
+			if (AActor* Cible = Impact.GetActor())
+			{
+				if (ChellesArsenalDegats::PeutBlesser(Cible, Pion, bJoueurs))
+				{
+					UGameplayStatics::ApplyPointDamage(Cible, Degats, Direction, Impact, PC, this, UDamageType::StaticClass());
+				}
+			}
+			if (UPrimitiveComponent* C = Impact.GetComponent())
+			{
+				if (C->IsSimulatingPhysics())
+				{
+					C->AddImpulseAtLocation(Direction * 60000.f, Impact.ImpactPoint);
+				}
+			}
+		}
+		else
+		{
+			Chemin.Add(Fin);
+		}
+		AEclairChelles::Creer(W, Chemin, Reglages.FoudreCouleur, Pion);
+		return;
+	}
+
+	// 3) La chaine : chaque ennemi touche renvoie l'eclair vers le plus proche qui n'a pas encore ete touche
+	TArray<AActor*> Touches;
+	for (int32 Saut = 0; Courant && Saut <= Reglages.FoudreSauts; ++Saut)
+	{
+		const FVector Point = Courant->GetActorLocation() + FVector(0.f, 0.f, 20.f);
+		const FVector Vers = (Point - Chemin.Last()).GetSafeNormal();
+		Chemin.Add(Point);
+		Touches.Add(Courant);
+		FHitResult Faux(Courant, nullptr, Point, -Vers);
+		Faux.ImpactPoint = Point;
+		ChellesArsenalDegats::Blesser(Courant, Degats, Faux, Vers, Pion, this);
+		if (ACharacter* Perso = Cast<ACharacter>(Courant))
+		{
+			Perso->LaunchCharacter(Vers.GetSafeNormal2D() * 250.f + FVector(0.f, 0.f, 120.f), false, false);
+		}
+		Degats *= 0.8f;
+
+		APawn* Suivant = nullptr;
+		float Plus = Reglages.FoudreRayonSaut;
+		for (TActorIterator<APawn> It(W); It; ++It)
+		{
+			APawn* P = *It;
+			if (!IsValid(P) || Touches.Contains(P) || !ChellesArsenalDegats::PeutBlesser(P, Pion, bJoueurs))
+			{
+				continue;
+			}
+			const float D = FVector::Dist(P->GetActorLocation(), Point);
+			if (D < Plus)
+			{
+				Plus = D;
+				Suivant = P;
+			}
+		}
+		Courant = Suivant;
+	}
+
+	// Les objets physiques autour du dernier point sautent un peu
+	TArray<FOverlapResult> Objets;
+	FCollisionObjectQueryParams Types;
+	Types.AddObjectTypesToQuery(ECC_PhysicsBody);
+	Types.AddObjectTypesToQuery(ECC_WorldDynamic);
+	W->OverlapMultiByObjectType(Objets, Chemin.Last(), FQuat::Identity, Types, FCollisionShape::MakeSphere(300.f), Requete);
+	for (const FOverlapResult& O : Objets)
+	{
+		UPrimitiveComponent* C = O.GetComponent();
+		if (C && C->IsSimulatingPhysics())
+		{
+			C->AddImpulse((C->GetComponentLocation() - Chemin.Last()).GetSafeNormal() * 400.f + FVector(0.f, 0.f, 300.f), NAME_None, true);
+		}
+	}
+	AEclairChelles::Creer(W, Chemin, Reglages.FoudreCouleur, Pion);
+}
+
+void AArsenalChelles::LameServeur(APawn* Pion, APlayerController* PC, FVector Direction)
+{
+	UWorld* W = GetWorld();
+	if (!W || !Pion)
+	{
+		return;
+	}
+	Direction = Direction.GetSafeNormal();
+	if (Direction.IsNearlyZero())
+	{
+		Direction = Pion->GetControlRotation().Vector();
+	}
+	FVector DirBond = Direction.GetSafeNormal2D();
+	if (DirBond.IsNearlyZero())
+	{
+		DirBond = Pion->GetActorForwardVector();
+	}
+	// Le bond : en avant (un peu vers le haut si on vise en l'air)
+	if (ACharacter* Perso = Cast<ACharacter>(Pion))
+	{
+		if (Reglages.LameElan > 0.f)
+		{
+			Perso->LaunchCharacter(DirBond * Reglages.LameElan + FVector(0.f, 0.f, 250.f + FMath::Clamp(Direction.Z, 0.f, 0.6f) * Reglages.LameElan * 0.6f), true, true);
+		}
+	}
+	// Un coup tout de suite, un deuxieme a l'arrivee du bond
+	FrapperLame(Pion, PC, DirBond);
+	TWeakObjectPtr<APawn> PionFaible(Pion);
+	TWeakObjectPtr<APlayerController> PCFaible(PC);
+	FTimerHandle Minuteur;
+	GetWorldTimerManager().SetTimer(Minuteur, FTimerDelegate::CreateWeakLambda(this, [this, PionFaible, PCFaible, DirBond]()
+	{
+		if (PionFaible.IsValid())
+		{
+			FrapperLame(PionFaible.Get(), PCFaible.Get(), DirBond);
+		}
+	}), 0.3f, false);
+	// Le "vvvoum" pour les autres joueurs
+	AEffetArsenal::Creer(W, ChellesEffetArsenal::CoupSabre, Pion->GetPawnViewLocation() + DirBond * 80.f, Reglages.LameCouleur, Pion);
+}
+
+void AArsenalChelles::FrapperLame(APawn* Pion, APlayerController* PC, FVector Direction)
+{
+	UWorld* W = GetWorld();
+	if (!W || !Pion)
+	{
+		return;
+	}
+	const bool bJoueurs = ChellesArsenalDegats::PvpActif(W);
+	const FVector Centre = Pion->GetActorLocation();
+	const float Degats = Reglages.LameDegats * Puissance(PC);
+	TArray<APawn*> Cibles;
+	for (TActorIterator<APawn> It(W); It; ++It)
+	{
+		APawn* P = *It;
+		if (!ChellesArsenalDegats::PeutBlesser(P, Pion, bJoueurs))
+		{
+			continue;
+		}
+		const FVector Vers = P->GetActorLocation() - Centre;
+		const float D = Vers.Size();
+		if (D > Reglages.LamePortee + 50.f)
+		{
+			continue;
+		}
+		// Tout autour, sauf franchement derriere
+		if (D > 100.f && FVector::DotProduct(Vers.GetSafeNormal2D(), Direction.GetSafeNormal2D()) < -0.3f)
+		{
+			continue;
+		}
+		Cibles.Add(P);
+	}
+	for (APawn* P : Cibles)
+	{
+		if (!IsValid(P))
+		{
+			continue;
+		}
+		const FVector Point = P->GetActorLocation() + FVector(0.f, 0.f, 30.f);
+		const FVector Vers = (P->GetActorLocation() - Centre).GetSafeNormal();
+		if (ACharacter* Perso = Cast<ACharacter>(P))
+		{
+			Perso->LaunchCharacter(Vers.GetSafeNormal2D() * 600.f + FVector(0.f, 0.f, 200.f), false, false);
+		}
+		FHitResult Faux(P, nullptr, Point, -Vers);
+		Faux.ImpactPoint = Point;
+		ChellesArsenalDegats::Blesser(P, Degats, Faux, Vers, Pion, this);
+		AEffetArsenal::Creer(W, ChellesEffetArsenal::Etincelles, Point, Reglages.LameCouleur, Pion);
+	}
 }
