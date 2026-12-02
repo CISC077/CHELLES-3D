@@ -1,0 +1,40 @@
+# CHELLES 3D - Reglages du mode CONSTRUCTION
+# Modifie une valeur, enregistre, puis relance la partie (ou console : Chelles.Construction Relire).
+
+# Taille d'une case de la grille et hauteur d'un etage (en cm). 400 = 4 metres.
+Case=400
+Hauteur=400
+# Distance max pour viser (cm)
+Portee=1000
+
+# Prix d'un morceau (mur, sol, rampe ou toit) et % rendu quand on le demonte
+Cout=10
+Remboursement=50
+# Stock maximum de chaque materiau
+Maximum=999
+
+# Stock au tout premier lancement
+DepartBois=300
+DepartBrique=200
+DepartMetal=100
+
+# Solidite (points de vie) d'un morceau selon le materiau
+PVBois=150
+PVBrique=300
+PVMetal=500
+
+# Ce que rapporte un coup de PIOCHE (arbre = bois, mur/pierre = brique, voiture/poteau = metal)
+RecolteBois=12
+RecolteBrique=10
+RecolteMetal=6
+# Degats d'un coup de pioche sur un morceau de construction
+DegatsPioche=50
+
+# 1 = materiaux illimites (pour tester ou construire tranquille)
+Infini=0
+# 1 = les constructions sont gardees d'une partie a l'autre (Saved\Construction\Constructions.txt)
+Sauvegarde=1
+
+# Touche pour sortir / ranger les outils (par defaut Alt + C)
+ToucheOutil=C
+AvecAlt=1

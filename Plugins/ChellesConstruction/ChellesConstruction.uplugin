@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Chelles Construction",
+	"Description": "Mode CONSTRUCTION (bouton du menu) : poser des murs, sols, rampes et toits sur une grille, en bois, brique ou metal. Editer, demonter, pioche pour recolter. Solo. Retirable sans toucher au reste du projet.",
+	"Category": "Chelles 3D",
+	"CreatedBy": "CHELLES 3D",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "ChellesConstruction",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}
