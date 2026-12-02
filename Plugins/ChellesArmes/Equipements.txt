@@ -1,0 +1,46 @@
+# CHELLES 3D - EQUIPEMENTS (2026-12-02) : aile de Chelles, reanimateur de poche, fourgon de releve
+# Modifiez avec le Bloc-notes puis relancez le jeu (pas besoin de recompiler).
+# En jeu, la console (touche ²) "Chelles.Equipements Relire" relit ce fichier.
+# Console : Chelles.Equipements Etat | Aile (decoller) | Fourgon (le poser) | Relire
+# Les lignes qui commencent par # sont des commentaires.
+
+# ---------------------------------------------------------------------------
+# AILE DE CHELLES (combinaison ailee) : aucune touche en plus, tout se fait avec ESPACE.
+#   - Saute (ESPACE) puis ESPACE encore une fois en l'air = DECOLLAGE (environ 25 m),
+#     l'aile s'ouvre toute seule quand tu redescends.
+#   - Tombe de haut (toit, falaise, jetpack lache) puis ESPACE = l'aile s'ouvre.
+#   - En vol : regarde vers le bas pour piquer (plus vite), vers le haut pour freiner.
+#   - ESPACE = fermer l'aile. Elle se ferme toute seule en touchant le sol.
+# Vitesse et Chute en cm/s. HauteurMin = hauteur (cm) pour pouvoir ouvrir l'aile.
+# Decollage = force (2300 = environ 25 m, 0 = pas de decollage). AttenteDecollage en secondes.
+# ---------------------------------------------------------------------------
+Aile=Oui
+Aile.Vitesse=1700
+Aile.Chute=320
+Aile.HauteurMin=350
+Aile.Decollage=2300
+Aile.AttenteDecollage=12
+Aile.Couleur=255,140,20
+
+# ---------------------------------------------------------------------------
+# REANIMATEUR DE POCHE : quand un coup devrait te tuer, il te releve avec toute ta vie.
+# Si le coup n'a pas pu etre rattrape, tu reviens a l'endroit ou tu es tombe.
+# Depart = charges au debut de la partie, Max = charges au maximum,
+# RechargeMinutes = minutes pour regagner une charge (0 = jamais).
+# ---------------------------------------------------------------------------
+Reanimateur=Oui
+Reanimateur.Depart=1
+Reanimateur.Max=2
+Reanimateur.RechargeMinutes=5
+
+# ---------------------------------------------------------------------------
+# FOURGON DE RELEVE : touche F9 = deposer un fourgon devant toi (un seul par joueur).
+# Quand un joueur meurt, il reapparait a cote du fourgon le plus proche (amis compris).
+# Attente = secondes entre deux fourgons. DureeMinutes = minutes avant qu'il reparte (0 = jamais).
+# ForcerReapparition = secondes apres la mort avant de faire reapparaitre de force (0 = jamais).
+# ---------------------------------------------------------------------------
+Fourgon=Oui
+Fourgon.Touche=F9
+Fourgon.Attente=60
+Fourgon.DureeMinutes=0
+Fourgon.ForcerReapparition=8
