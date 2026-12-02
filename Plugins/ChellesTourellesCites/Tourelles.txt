@@ -1,0 +1,102 @@
+﻿# CHELLES 3D - Reglages des TOURELLES DEVANT LES GRANDES CITES
+# Modifiez avec le Bloc-notes puis relancez le jeu (pas besoin de recompiler).
+# Les lignes qui commencent par # sont des commentaires.
+#
+# Pour TESTER en jeu (console touche ²) :
+#   Chelles.Tourelles Info        -> combien de tourelles, a quelle distance est la plus proche
+#   Chelles.Tourelles Ici         -> pose une tourelle devant vous ET l'ajoute en bas de ce fichier
+#   Chelles.Tourelles Retirer     -> enleve pour de bon la tourelle la plus proche (ajoute Interdit= en bas)
+#   Chelles.Tourelles Boum        -> fait exploser la plus proche
+#   Chelles.Tourelles Reparer     -> remet la plus proche a neuf
+#   Chelles.Tourelles Rechercher  -> refait la recherche automatique des grandes cites
+#   Chelles.Tourelles Liste       -> liste des tourelles dans le journal (Saved\Logs)
+
+# Oui = tourelles en place, Non = aucune tourelle
+Actif=Oui
+
+# =========================== OU LES POSER ===========================
+# Oui = le jeu trouve TOUT SEUL les grandes cites (groupes d'immeubles hauts) et pose les tourelles devant.
+# La recherche se fait une seule fois (quelques secondes au 1er lancement), le resultat est garde dans
+# Places_automatiques.txt (a cote de ce fichier). Supprimez ce fichier pour refaire la recherche.
+PlacementAuto=Oui
+# Hauteur minimum d'un immeuble de cite (metres). 13 m = environ 4 etages.
+HauteurImmeubleMin=13
+# Surface minimum des immeubles hauts pour parler de "grande cite" (metres carres au sol)
+SurfaceCiteMin=1500
+# Nombre minimum d'immeubles hauts dans la cite
+ImmeublesMin=2
+# Nombre maximum de cites protegees (les plus grandes d'abord)
+NombreCitesMax=8
+# Nombre de tourelles devant chaque cite (la 1re du cote d'ou arrivent les joueurs)
+TourellesParCite=2
+# Distance entre la facade et la tourelle (metres)
+DistanceDevantFacade=8
+# Distance minimum entre deux tourelles (metres)
+EcartEntreTourelles=20
+# Deux immeubles a moins de X metres l'un de l'autre font partie de la meme cite
+DistanceRegroupement=25
+# Finesse de la recherche (metres). Plus petit = plus precis mais plus long au 1er lancement.
+FinesseSondage=6
+# Morceaux de nom d'objets qui ne sont PAS des immeubles (separes par des virgules)
+PasUnImmeuble=Tree, Arbre, Foliage, Lamp, Lampadaire, Pole, Poteau, Antenna, Antenne, Crane, Grue, Sky, Nuage, Cloud
+
+# Tourelles posees A LA MAIN (en plus des automatiques) : Place=X,Y,Z,Direction
+# Le plus simple : en jeu, allez a l'endroit voulu puis console : Chelles.Tourelles Ici
+# Zones SANS tourelle automatique : Interdit=X,Y,Rayon en metres (console : Chelles.Tourelles Retirer)
+
+# =========================== COMBAT ===========================
+# Distance a laquelle elle vous tire dessus (metres)
+PorteeMetres=35
+# Elle vous repere un peu avant (metres en plus) : elle se tourne vers vous et son oeil devient rouge
+AlerteMetres=10
+# Secondes entre le moment ou elle vous repere et son premier tir (le temps de vous mettre a l'abri !)
+DelaiAvantTir=1.2
+# Nombre de tirs par seconde
+TirsParSeconde=2
+# Degats d'une balle qui vous touche
+Degats=6
+# Chance de toucher (0.5 = une balle sur deux)
+Precision=0.5
+# Vitesse a laquelle elle tourne (plus grand = plus vif)
+VitesseRotation=5
+
+# =========================== DESTRUCTION ===========================
+# Nombre de coups de vos armes pour la detruire
+CoupsPourDetruire=3
+# Une arme qui fait 2x ces degats compte pour 2 coups (bazooka, boule de feu... 3 coups au maximum)
+DegatsReference=50
+# Oui = les tirs des ennemis (zombies, bandits...) peuvent aussi la detruire
+CoupsDesEnnemis=Non
+# Portee de vos armes pour la toucher (metres)
+PorteeArmesJoueur=150
+# Minutes avant qu'une tourelle detruite revienne (0 = elle ne revient jamais)
+ReapparitionMinutes=5
+# Secondes pendant lesquelles elle brule apres l'explosion
+DureeFlammes=12
+
+# =========================== APPARENCE (LEGERE POUR LA FLUIDITE) ===========================
+# Taille de la tourelle (1 = environ 2 m de haut)
+Taille=1
+# Couleurs en Rouge,Vert,Bleu (0 a 255)
+CouleurCorps=40,42,48
+CouleurBande=255,120,20
+CouleurOeilRepos=255,150,0
+CouleurOeilAlerte=255,0,0
+CouleurTraceur=255,40,20
+# Vide = tourelle CHELLES 3D en formes simples (la plus legere).
+# Sinon un modele 3D du Content Browser (clic droit > Copy Reference), ex : /Game/ScifiGun/TuretStatic
+# Attention : TuretStatic a 130 materiaux, c'est beaucoup plus lourd.
+Modele=
+# Au-dela de cette distance (metres), pas de particules (fumee, etincelles, flammes) : fluidite
+DistanceEffets=100
+# Volume des tirs et de l'explosion (0 = muet, 1 = normal)
+VolumeTir=0.6
+VolumeExplosion=1.0
+# Effets (plusieurs chemins possibles separes par ; le premier trouve est pris)
+EffetExplosion=/Game/StarterContent/Particles/P_Explosion
+EffetFeu=/Game/StarterContent/Particles/P_Fire
+EffetFumee=/Game/StarterContent/Particles/P_Smoke
+EffetEtincelles=/Game/FPS_Game/Particles/P_AssaultRifle_IH_SparksOnly ; /Game/StarterContent/Particles/P_Sparks
+SonExplosion=/Game/StarterContent/Audio/Explosion_Cue ; /Game/StarterContent/Audio/Explosion01
+
+# =========================== PLACES AJOUTEES PAR LA CONSOLE ===========================

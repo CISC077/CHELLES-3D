@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Chelles Tourelles des cites",
+	"Description": "Tourelles de protection posees automatiquement devant les grandes cites du quartier. Elles reperent le joueur qui s'approche et lui tirent dessus. 3 coups de nos armes = elles explosent en flammes, puis reviennent apres quelques minutes. Solo et multijoueur. Reglages dans Tourelles.txt.",
+	"Category": "Chelles 3D",
+	"CreatedBy": "CHELLES 3D",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "ChellesTourellesCites",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}
