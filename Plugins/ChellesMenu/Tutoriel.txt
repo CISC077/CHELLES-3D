@@ -1,4 +1,4 @@
-# ==========================================================================
+﻿# ==========================================================================
 #  CHELLES 3D - TUTORIEL (bouton TUTORIEL du menu)
 #  Tu peux modifier ce fichier avec le Bloc-notes, puis relancer le jeu.
 #  Si ce fichier manque (jeu exporté), le jeu affiche la même chose
