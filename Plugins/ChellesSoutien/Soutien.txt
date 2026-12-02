@@ -1,0 +1,77 @@
+﻿# ===========================================================================
+#  CHELLES 3D - SOUTIEN : les RUBIX d'équipe (Bloc-notes, pas besoin de recompiler)
+#  Chaque geste utile pour les amis rapporte des RUBIX, même sans tuer personne.
+#  Les RUBIX vont dans ton compteur (à droite de l'écran) et sont gardés d'une
+#  partie à l'autre : tu les dépenses à la boulangerie, au tabac et au bar.
+#  Console (touche ²) :  Chelles.Soutien        compteurs de chaque joueur
+#                        Chelles.Soutien Relire relire ce fichier
+#                        Chelles.Soutien Test   faire comme si tu avais soigné un ami
+# ===========================================================================
+
+# Tout le système (Oui / Non)
+Soutien.Actif=Oui
+# Afficher les annonces (« AMI RÉANIMÉ +15 RUBIX ») et les repères d'ennemis marqués
+Soutien.Afficher=Oui
+
+# ---------------------------------------------------------------------------
+# RUBIX GAGNÉS PAR GESTE
+# ---------------------------------------------------------------------------
+# Relever un ami à terre (DERNIER REFUGE F7, ou PvP avec le kit de survie)
+Rubix.Reanimation=15
+# Soigner un ami avec ton kit de soin (touche 0) : le kit soigne l'ami blessé
+# à moins de 3 m s'il est plus blessé que toi (réglage Kit.SoinAmi dans Accessoires.txt)
+Rubix.Soin=8
+# Prendre une caisse de munitions quand des amis sont autour : ils reçoivent aussi
+# des munitions, et toi tu gagnes ce nombre de RUBIX PAR AMI servi
+Rubix.Munitions=6
+# Rester sur l'objectif : ce nombre de RUBIX toutes les Objectif.Secondes,
+# multiplié par Objectif.Multiplicateur
+Rubix.Objectif=3
+# Marquer un ennemi qu'un autre joueur élimine ensuite
+Rubix.Marquage=4
+
+# ---------------------------------------------------------------------------
+# OBJECTIF (bonus doublé quand on reste dessus)
+# ---------------------------------------------------------------------------
+# Rayon autour de l'objectif, en mètres
+Objectif.Rayon=15
+Objectif.Secondes=10
+Objectif.Multiplicateur=2
+# Mission « DÉFENDRE LA MAIRIE » (F10) pendant qu'elle est en cours
+Objectif.Mairie=Oui
+# DERNIER REFUGE (F7) pendant une vague : rester près des stands du refuge
+Objectif.Refuge=Oui
+# Tout objet de la carte qui porte le tag ChellesObjectif (pour de futurs modes de capture)
+Objectif.Zones=Oui
+
+# ---------------------------------------------------------------------------
+# MUNITIONS PARTAGÉES (caisses de munitions de la carte)
+# ---------------------------------------------------------------------------
+# Rayon autour de celui qui prend la caisse, en mètres
+Munitions.Rayon=10
+# Munitions données à chaque ami : mitrailleuse et lance-flammes
+Munitions.Mitrailleuse=50
+Munitions.Flammes=35
+# Amis servis au maximum par caisse
+Munitions.AmisMax=3
+
+# ---------------------------------------------------------------------------
+# MARQUER UN ENNEMI : aucune touche en plus.
+# Vise un ennemi (clic droit maintenu) pendant Marquage.Visee secondes :
+# un repère orange apparaît au-dessus de lui pour TOUS les joueurs.
+# ---------------------------------------------------------------------------
+Marquage=Oui
+Marquage.Visee=0,6
+Marquage.Duree=12
+# Distance maximum, en mètres
+Marquage.Portee=80
+# Repères en même temps par joueur
+Marquage.Max=3
+# Gagner aussi les RUBIX si c'est toi qui l'élimines (Non = seulement si c'est un ami)
+Marquage.MemeSiTuLeTues=Non
+
+# ---------------------------------------------------------------------------
+# SONS
+# ---------------------------------------------------------------------------
+Son.Soutien=/Game/Sounds/InterfaceAudio/Mono/UI_LapComplete_Cue.UI_LapComplete_Cue
+Son.Marque=/Game/Sounds/InterfaceAudio/Mono/UI_Countdown_Cue.UI_Countdown_Cue
