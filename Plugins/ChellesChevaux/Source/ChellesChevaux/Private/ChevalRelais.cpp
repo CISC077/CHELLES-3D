@@ -45,14 +45,14 @@ void AChevalRelais::Tick(float DeltaSeconds)
 	}
 	if (!bClavierLie)
 	{
-		EnableInput(PC);
-		if (InputComponent)
-		{
-			// E ne bloque pas les autres usages de E dans le jeu
-			FInputKeyBinding& Touche = InputComponent->BindKey(EKeys::E, IE_Pressed, this, &AChevalRelais::ToucheE);
-			Touche.bConsumeInput = false;
-			bClavierLie = true;
-		}
+		bClavierLie = true;
+		UE_LOG(LogTemp, Log, TEXT("[Chevaux] Touche E prete pour %s (monter / descendre)."), *PC->GetName());
+	}
+	// 02/12 : la touche E est lue directement (avant, une autre fonction du jeu pouvait "manger" le E
+	// et le cheval ne recevait jamais l'appui). Marche aussi si E est deja utilise ailleurs.
+	if (PC->WasInputKeyJustPressed(EKeys::E))
+	{
+		ToucheE();
 	}
 	AChevauxChef* C = Chef();
 	if (!C)
@@ -66,19 +66,6 @@ void AChevalRelais::Tick(float DeltaSeconds)
 	{
 		if (Avant != Pion)
 		{
-			if (Avant)
-			{
-				RemoveTickPrerequisiteActor(Avant);
-			}
-			// Ordre : Blueprint du cheval -> ce relais -> mouvement (la vitesse x2 n'est pas ecrasee)
-			AddTickPrerequisiteActor(Pion);
-			if (ACharacter* Ch = Cast<ACharacter>(Pion))
-			{
-				if (Ch->GetCharacterMovement())
-				{
-					Ch->GetCharacterMovement()->AddTickPrerequisiteActor(this);
-				}
-			}
 			ChevalVu = Pion;
 			DerniereVitesseEcrite = -1.f;
 			DerniereVitesseEnvoyee = -1.f;
@@ -95,14 +82,6 @@ void AChevalRelais::Tick(float DeltaSeconds)
 
 	if (Avant)
 	{
-		RemoveTickPrerequisiteActor(Avant);
-		if (ACharacter* Ch = Cast<ACharacter>(Avant))
-		{
-			if (Ch->GetCharacterMovement())
-			{
-				Ch->GetCharacterMovement()->RemoveTickPrerequisiteActor(this);
-			}
-		}
 		ChevalVu.Reset();
 	}
 
@@ -111,7 +90,7 @@ void AChevalRelais::Tick(float DeltaSeconds)
 	if (Pion && T >= ProchainConseil)
 	{
 		ProchainConseil = T + 0.5f;
-		if (APawn* Cheval = C->ChevalLibreProche(Pion->GetActorLocation(), C->DistanceMonter()))
+		if (APawn* Cheval = C->ChevalLibreProche(Pion->GetActorLocation(), C->DistanceMonter() * 1.5f))
 		{
 			const FChevalEtat* E = C->EtatDe(Cheval);
 			if (GEngine && E)
@@ -136,12 +115,21 @@ void AChevalRelais::ToucheE()
 	{
 		return;
 	}
-	// On ne derange le serveur que si c'est utile : sur un cheval, ou pres d'un cheval libre
-	if (!C->EtatDe(Pion) && !C->ChevalLibreProche(Pion->GetActorLocation(), C->DistanceMonter() * 1.2f))
+	DernierAppui = T;
+	// Loin de tout cheval : petit message, on ne derange pas le serveur
+	if (!C->EtatDe(Pion) && !C->ChevalLibreProche(Pion->GetActorLocation(), C->DistanceMonter() * 1.5f))
 	{
+		if (APawn* Plus = C->ChevalLibreProche(Pion->GetActorLocation(), 1000000.f))
+		{
+			const float M = FVector::Dist(Plus->GetActorLocation(), Pion->GetActorLocation()) / 100.f;
+			if (M < 60.f)
+			{
+				ClientAvis_Implementation(FString::Printf(TEXT("Cheval trop loin (%.0f m) : approche-toi a moins de %.0f m."), M, C->DistanceMonter() / 100.f));
+			}
+		}
 		return;
 	}
-	DernierAppui = T;
+	UE_LOG(LogTemp, Log, TEXT("[Chevaux] Touche E : demande pour %s."), C->EtatDe(Pion) ? TEXT("descendre") : TEXT("monter"));
 	ServeurMonterOuDescendre();
 }
 

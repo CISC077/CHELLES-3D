@@ -8,7 +8,7 @@
 # Oui = les chevaux existent, Non = pas de chevaux
 Actif=Oui
 
-# ---------------- LES 6 CHEVAUX ----------------
+# ---------------- LES CHEVAUX (3 depuis le 02/12, moitie moins pour la fluidite) ----------------
 # Une ligne par cheval :  Cheval=NOM | reglage=valeur | reglage=valeur ...
 #   texture  : Light_Brown (marron clair), Dark_Brown (marron fonce), WhiteSpot (pie marron et blanc)
 #   criniere : White, Black, ou Pack (celle d'origine)
@@ -19,11 +19,13 @@ Actif=Oui
 #   taches   : 0 = sans taches, 1 = mouchete
 #   couleurtaches, tachestaille (plus grand = taches plus petites), tachesquantite (0..1)
 #   vitesse  : 1 = normal, 2 = deux fois plus rapide
+# 02/12 : 3 chevaux seulement (les 3 autres sont en commentaire, enlevez le # pour les remettre).
+# Ancien fichier : Chevaux.txt.avant_moitie_2026-12-02
 Cheval=BLANC        | texture=Light_Brown | criniere=White | gris=1 | teinte=255,255,255 | lumiere=2.6
 Cheval=NOIR         | texture=Dark_Brown  | criniere=Black | gris=1 | teinte=255,255,255 | lumiere=0.12
-Cheval=MARRON       | texture=Dark_Brown  | criniere=Black | gris=0 | lumiere=1
-Cheval=MARRON-BLANC | texture=WhiteSpot   | criniere=Pack  | gris=0 | lumiere=1
-Cheval=NOIR-BLANC   | texture=WhiteSpot   | criniere=Black | gris=1 | contraste=1 | lumiere=1.15
+#Cheval=MARRON       | texture=Dark_Brown  | criniere=Black | gris=0 | lumiere=1
+#Cheval=MARRON-BLANC | texture=WhiteSpot   | criniere=Pack  | gris=0 | lumiere=1
+#Cheval=NOIR-BLANC   | texture=WhiteSpot   | criniere=Black | gris=1 | contraste=1 | lumiere=1.15
 Cheval=FEU          | texture=Light_Brown | criniere=Black | gris=1 | teinte=255,120,20 | lumiere=2.2 | taches=1 | couleurtaches=10,8,6 | tachestaille=9 | tachesquantite=0.4 | vitesse=2
 
 # Modele de cheval (pack HorseStarterKit : on peut le monter)

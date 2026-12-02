@@ -419,6 +419,14 @@ void AChevauxChef::Tick(float DeltaSeconds)
 					}
 					continue;
 				}
+				// Une IA du pack (ou d'un autre plugin) a pris le cheval : on la renvoie, sinon il ne bouge plus
+				if (P->Controller && !P->Controller->IsA<APlayerController>())
+				{
+					UE_LOG(LogTemp, Warning, TEXT("[Chevaux] IA %s retiree du cheval %s."), *P->Controller->GetName(), *Chevaux[i].Robe.Nom);
+					AController* IA = P->Controller;
+					IA->UnPossess();
+					IA->Destroy();
+				}
 				// ChellesOptimisation gele les PNJ loin du joueur : les chevaux doivent continuer a marcher
 				if (!P->IsActorTickEnabled())
 				{
@@ -899,10 +907,11 @@ APawn* AChevauxChef::FaireApparaitreUn(int32 Index)
 			S.AccelBase = M->MaxAcceleration;
 			M->MaxAcceleration = S.AccelBase * Robe.Vitesse;
 			M->MaxWalkSpeed = Reglages.VitesseBalade * Robe.Vitesse;
-			M->AddTickPrerequisiteActor(this); // le chef regle la vitesse apres le Blueprint, avant le mouvement
+			// 02/12 : plus de "prerequis de tick" (ils formaient une boucle avec le Blueprint du cheval)
 		}
 	}
-	AddTickPrerequisiteActor(P);
+	// 02/12 : retire (AddTickPrerequisiteActor(P)) : creait une boucle de tick avec le mouvement du cheval
+	// (des milliers d'alertes par seconde dans le journal). Le chef regle deja la vitesse avant le mouvement.
 	Chevaux[Index].Cheval = P;
 	Chevaux[Index].bMonte = false;
 	ForceNetUpdate();
@@ -1199,13 +1208,55 @@ void AChevauxChef::Monter(APlayerController* PC)
 		return;
 	}
 	APawn* Pieton = PC->GetPawn();
-	if (!Pieton || IndexDe(Pieton) != INDEX_NONE)
+	AChevalRelais* Relais = nullptr;
+	for (TActorIterator<AChevalRelais> It(GetWorld()); It; ++It)
+	{
+		if (It->GetOwner() == PC)
+		{
+			Relais = *It;
+			break;
+		}
+	}
+	auto Avis = [Relais](const FString& Texte)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("[Chevaux] %s"), *Texte);
+		if (Relais)
+		{
+			Relais->ClientAvis(Texte);
+		}
+	};
+	if (!Pieton)
+	{
+		Avis(TEXT("Monter : pas de personnage joueur."));
+		return;
+	}
+	if (IndexDe(Pieton) != INDEX_NONE)
 	{
 		return;
 	}
-	APawn* Cheval = ChevalLibreProche(Pieton->GetActorLocation(), Reglages.DistanceMonter * 1.3f);
+	APawn* Cheval = ChevalLibreProche(Pieton->GetActorLocation(), Reglages.DistanceMonter * 1.5f);
 	FChevalServeur* S = ServeurDe(Cheval);
-	if (!Cheval || !S || Cheval->Controller)
+	if (!Cheval || !S)
+	{
+		APawn* Plus = ChevalLibreProche(Pieton->GetActorLocation(), 1000000.f);
+		Avis(Plus ? FString::Printf(TEXT("Approche-toi encore : le cheval le plus proche est a %.0f m."),
+			FVector::Dist(Plus->GetActorLocation(), Pieton->GetActorLocation()) / 100.f) : FString(TEXT("Aucun cheval libre.")));
+		return;
+	}
+	if (Cheval->Controller && !Cheval->Controller->IsA<APlayerController>())
+	{
+		// Une IA du pack tient le cheval : on la renvoie
+		UE_LOG(LogTemp, Warning, TEXT("[Chevaux] Le cheval avait une IA (%s) : retiree pour pouvoir monter."), *Cheval->Controller->GetName());
+		AController* IA = Cheval->Controller;
+		IA->UnPossess();
+		IA->Destroy();
+	}
+	if (Cheval->Controller)
+	{
+		Avis(TEXT("Ce cheval est deja monte."));
+		return;
+	}
+	if (PC->GetPawn() != Pieton)
 	{
 		return;
 	}
@@ -1236,6 +1287,31 @@ void AChevauxChef::Monter(APlayerController* PC)
 
 	const FRotator Rot(0.f, Cheval->GetActorRotation().Yaw, 0.f);
 	PC->Possess(Cheval);
+	if (PC->GetPawn() != Cheval)
+	{
+		// Le jeu a refuse : on remet le personnage comme avant
+		Pieton->DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+		Pieton->SetActorHiddenInGame(false);
+		Pieton->SetActorEnableCollision(true);
+		for (const TWeakObjectPtr<AActor>& A : S->ActeursCaches)
+		{
+			if (A.IsValid())
+			{
+				A->SetActorHiddenInGame(false);
+			}
+		}
+		S->ActeursCaches.Reset();
+		if (ACharacter* Perso = Cast<ACharacter>(Pieton))
+		{
+			if (Perso->GetCharacterMovement())
+			{
+				Perso->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+			}
+		}
+		PC->Possess(Pieton);
+		Avis(TEXT("Impossible de prendre le controle du cheval (voir le journal)."));
+		return;
+	}
 	PC->SetControlRotation(Rot);
 	PC->ClientSetRotation(Rot);
 
