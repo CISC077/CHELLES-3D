@@ -1,0 +1,56 @@
+# CHELLES 3D - Reglages du theatre (salle en bois)
+# Modifiez avec le Bloc-notes puis relancez le jeu (ou console : Chelles.Theatre Relire).
+# Pas besoin de recompiler. Les lignes qui commencent par # sont des commentaires.
+# Le volume du joueur se regle aussi dans le menu : OPTIONS > AUDIO (AMBIANCE et MUSIQUE).
+
+# Oui = theatre actif, Non = coupe
+Actif=Oui
+
+# ---- Ou se trouve le theatre ----
+# Nom du petit cube pose dans la map. Le son part de lui. Aucun = utiliser seulement Position.
+Repere=Cube282
+# Oui = le cube est invisible pendant la partie
+CacherRepere=Oui
+# Position de secours si le cube n'est pas trouve (X,Y,Z en cm, comme dans Details > Location)
+Position=-3330.5,-26021,1745.6
+
+# ---- Jusqu'ou on l'entend (en metres) ----
+# Dans ce rayon autour du cube : tout est fort
+RayonPlein=9
+# Au-dela : plus rien. Entre les deux, le son baisse et devient etouffe (comme a travers les murs)
+Portee=32
+
+# ---- Volumes (1 = normal, 0.5 = moitie, 1.5 = plus fort) ----
+Volume=1
+VolumePublic=0.7
+VolumeMusique=0.9
+VolumeApplaudissements=0.85
+VolumeCoups=0.9
+VolumeRiresToux=0.55
+
+# ---- Le spectacle (ca change tout le temps) ----
+# Entracte : le public discute entre deux actes (secondes, tire au hasard)
+EntracteMin=35
+EntracteMax=80
+# Nombre de morceaux joues par acte (tire au hasard)
+MorceauxMin=2
+MorceauxMax=4
+# Chance que le public reclame un rappel (un morceau de plus) a la fin d'un acte (0 a 1)
+ChanceRappel=0.35
+# Oui = les trois coups sur le plancher avant chaque acte
+TroisCoups=Oui
+
+# ---- Rires et toux dans le public ----
+RiresTouxMin=7
+RiresTouxMax=22
+# Sons du projet separes par des ; (laisser vide = rires et toux par defaut)
+RiresTouxSons=/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_01;/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_03;/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_05;/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_08;/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_11;/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_12;/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_cough_short_01;/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_cough_short_03;/Game/HumanVocalizations/HumanMaleA/Wavs/voice_male_coughing_02;/Game/HumanVocalizations/HumanMaleA/Wavs/voice_male_coughing_05;/Game/HumanVocalizations/HumanMaleA/Wavs/voice_male_coughing_09
+
+# ---- Musique ----
+# Tous les fichiers .wav du dossier Plugins\ChellesTheatre\Sons\Musique sont joues, dans un ordre melange.
+# Pour ajouter VOTRE musique : copiez un .wav (16 bits) dans ce dossier, c'est tout.
+# Vous pouvez aussi ajouter des sons du projet (Content Browser > clic droit > Copy Reference, gardez /Game/...),
+# separes par des ; par exemple :
+#MusiqueEnPlus=/Game/Audio/Starter_Music01;/Game/Audio/Music/ZenGarden
+# Duree maximum d'un son du projet qui tourne en boucle (secondes)
+MorceauMax=240
