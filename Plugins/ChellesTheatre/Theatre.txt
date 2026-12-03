@@ -44,7 +44,7 @@ TroisCoups=Oui
 RiresTouxMin=7
 RiresTouxMax=22
 # Sons du projet separes par des ; (laisser vide = rires et toux par defaut)
-#RiresTouxSons=/Game/HumanVocalizations/HumanFemaleA/voice_female_a_laugh_01;/Game/HumanVocalizations/HumanMaleA/voice_male_coughing_02
+RiresTouxSons=/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_01;/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_03;/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_05;/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_08;/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_11;/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_12;/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_cough_short_01;/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_cough_short_03;/Game/HumanVocalizations/HumanMaleA/Wavs/voice_male_coughing_02;/Game/HumanVocalizations/HumanMaleA/Wavs/voice_male_coughing_05;/Game/HumanVocalizations/HumanMaleA/Wavs/voice_male_coughing_09
 
 # ---- Musique ----
 # Tous les fichiers .wav du dossier Plugins\ChellesTheatre\Sons\Musique sont joues, dans un ordre melange.

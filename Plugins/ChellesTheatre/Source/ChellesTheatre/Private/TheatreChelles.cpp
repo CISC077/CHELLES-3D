@@ -96,16 +96,16 @@ namespace
 
 	// Rires et toux du public (sons deja presents dans le projet : HumanVocalizations).
 	const TCHAR* PonctuelsParDefaut[] = {
-		TEXT("/Game/HumanVocalizations/HumanFemaleA/voice_female_a_laugh_01"),
-		TEXT("/Game/HumanVocalizations/HumanFemaleA/voice_female_a_laugh_03"),
-		TEXT("/Game/HumanVocalizations/HumanFemaleA/voice_female_a_laugh_05"),
-		TEXT("/Game/HumanVocalizations/HumanFemaleA/voice_female_a_laugh_08"),
-		TEXT("/Game/HumanVocalizations/HumanFemaleA/voice_female_a_laugh_11"),
-		TEXT("/Game/HumanVocalizations/HumanFemaleA/voice_female_a_cough_short_01"),
-		TEXT("/Game/HumanVocalizations/HumanFemaleA/voice_female_a_cough_short_03"),
-		TEXT("/Game/HumanVocalizations/HumanMaleA/voice_male_coughing_02"),
-		TEXT("/Game/HumanVocalizations/HumanMaleA/voice_male_coughing_05"),
-		TEXT("/Game/HumanVocalizations/HumanMaleA/voice_male_coughing_09"),
+		TEXT("/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_01"),
+		TEXT("/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_03"),
+		TEXT("/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_05"),
+		TEXT("/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_08"),
+		TEXT("/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_laugh_11"),
+		TEXT("/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_cough_short_01"),
+		TEXT("/Game/HumanVocalizations/HumanFemaleA/Wavs/voice_female_a_cough_short_03"),
+		TEXT("/Game/HumanVocalizations/HumanMaleA/Wavs/voice_male_coughing_02"),
+		TEXT("/Game/HumanVocalizations/HumanMaleA/Wavs/voice_male_coughing_05"),
+		TEXT("/Game/HumanVocalizations/HumanMaleA/Wavs/voice_male_coughing_09"),
 	};
 }
 
