@@ -34,6 +34,10 @@ ClasseCheval=/Game/HorseStarterKit/Blueprint/BP_Rideable_LightBrown_Horse.BP_Rid
 Materiau=/Game/Chelles/Chevaux/M_Cheval_Robe.M_Cheval_Robe
 
 # ---------------- OU ILS VIVENT ----------------
+# 03/12 : Oui = TOUS les chevaux vivent dans le parc autour de la mairie de Chelles
+# (la plus grande pelouse a moins de RayonMairieMetres de la mairie). Non = parcs trouves partout.
+PresDeLaMairie=Oui
+RayonMairieMetres=130
 # Le jeu cherche tout seul les parcs et les forets : sol d'herbe (Landscape) avec des arbres
 # a moins de RayonArbresMetres. Les routes, trottoirs, toits et l'eau sont interdits.
 ChevauxParZone=2

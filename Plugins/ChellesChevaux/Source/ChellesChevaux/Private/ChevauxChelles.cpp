@@ -242,6 +242,9 @@ namespace
 					R.ZonesManuelles.Add(FVector(Nombre(P[0]) * 100.f, Nombre(P[1]) * 100.f, FMath::Max(10.f, Nombre(P[2])) * 100.f));
 				}
 			}
+			else if (Cle == TEXT("PresDeLaMairie")) R.bPresMairie = EstOui(Valeur);
+			else if (Cle == TEXT("RayonMairieMetres")) R.RayonMairie = FMath::Clamp(N, 20.f, 1000.f) * 100.f;
+			else if (Cle == TEXT("MotMairie") && !Valeur.IsEmpty()) R.MotMairie = Valeur.ToLower();
 			else if (Cle == TEXT("VitesseBalade")) R.VitesseBalade = FMath::Clamp(N, 30.f, 2000.f);
 			else if (Cle == TEXT("VitesseTrot")) R.VitesseTrot = FMath::Clamp(N, 30.f, 3000.f);
 			else if (Cle == TEXT("ChanceTrot")) R.ChanceTrot = FMath::Clamp(N, 0.f, 1.f);
@@ -747,7 +750,11 @@ void AChevauxChef::FormerZones()
 	// Taille minimale : TailleMinZoneM2 (par defaut 2500 m2) -> nombre de cases
 	const int32 Minimum = FMath::Max(4, FMath::CeilToInt(Reglages.TailleMinZoneM2 / ((Cellule / 100.f) * (Cellule / 100.f))));
 
-	if (Reglages.ZonesManuelles.Num() > 0)
+	if (Reglages.bPresMairie && ZoneMairie())
+	{
+		// les chevaux vivent tous dans le parc de la mairie
+	}
+	else if (Reglages.ZonesManuelles.Num() > 0)
 	{
 		for (const FVector& ZM : Reglages.ZonesManuelles)
 		{
@@ -809,6 +816,87 @@ void AChevauxChef::FormerZones()
 			FMath::RoundToInt(Zones[i].Cellules.Num() * (Cellule / 100.f) * (Cellule / 100.f)), Zones[i].Centre.X / 100.f, Zones[i].Centre.Y / 100.f);
 	}
 	ArbresProches.Empty(); // plus besoin : on rend la memoire
+}
+
+bool AChevauxChef::TrouverMairie(FVector& Centre, FBox& Boite) const
+{
+	// La mairie de Chelles : les objets dont le modele est range dans un dossier "Mairie" (ex. /Game/Chelles/Mairie3)
+	Boite = FBox(ForceInit);
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		AActor* A = *It;
+		TArray<UStaticMeshComponent*> Comps;
+		A->GetComponents(Comps);
+		for (UStaticMeshComponent* C : Comps)
+		{
+			UStaticMesh* M = C ? C->GetStaticMesh() : nullptr;
+			if (!M || Cast<UInstancedStaticMeshComponent>(C))
+			{
+				continue;
+			}
+			const FString Chemin = M->GetPathName().ToLower() + TEXT(" ") + A->GetName().ToLower();
+			if (Chemin.Contains(Reglages.MotMairie))
+			{
+				Boite += C->Bounds.GetBox();
+			}
+		}
+	}
+	if (!Boite.IsValid || Boite.GetExtent().Size2D() > 30000.f)
+	{
+		return false;
+	}
+	Centre = Boite.GetCenter();
+	return true;
+}
+
+bool AChevauxChef::ZoneMairie()
+{
+	FVector Mairie;
+	FBox Boite;
+	if (TrouverMairie(Mairie, Boite))
+	{
+		UE_LOG(LogTemp, Log, TEXT("[Chevaux] Mairie trouvee : X=%.0f Y=%.0f m (%.0f x %.0f m)."), Mairie.X / 100.f, Mairie.Y / 100.f,
+			Boite.GetSize().X / 100.f, Boite.GetSize().Y / 100.f);
+	}
+	else
+	{
+		// Position de la mairie d'apres OpenStreetMap (meme repere que le decor)
+		Mairie = FVector(-7800.f, -19300.f, 0.f);
+		Boite = FBox(Mairie - FVector(5000.f, 3700.f, 10000.f), Mairie + FVector(5000.f, 3700.f, 10000.f));
+		UE_LOG(LogTemp, Warning, TEXT("[Chevaux] Modele de la mairie non trouve : position OpenStreetMap X=-78 Y=-193 m."));
+	}
+	const FBox Interdit = Boite.ExpandBy(FVector(300.f, 300.f, 0.f));
+	auto Autour = [&](const TMap<FIntPoint, float>& Sol)
+	{
+		TMap<FIntPoint, float> Pres;
+		for (const TPair<FIntPoint, float>& Paire : Sol)
+		{
+			const FVector P = CentreCellule(Paire.Key);
+			if (FVector::Dist2D(P, Mairie) <= Reglages.RayonMairie && !Interdit.IsInsideXY(P))
+			{
+				Pres.Add(Paire.Key, Paire.Value);
+			}
+		}
+		return Pres;
+	};
+	// Le parc : la plus grande pelouse d'un seul tenant autour de la mairie
+	ZonesDepuis(Autour(SolHerbe), 4);
+	if (Zones.Num() == 0)
+	{
+		ZonesDepuis(Autour(SolTout), 4);
+	}
+	if (Zones.Num() > 1)
+	{
+		Zones.SetNum(1);
+	}
+	if (Zones.Num() == 1)
+	{
+		UE_LOG(LogTemp, Log, TEXT("[Chevaux] Parc de la mairie : %d m2, centre X=%.0f Y=%.0f m. Tous les chevaux y vivent."),
+			FMath::RoundToInt(Zones[0].Cellules.Num() * (Cellule / 100.f) * (Cellule / 100.f)), Zones[0].Centre.X / 100.f, Zones[0].Centre.Y / 100.f);
+		return true;
+	}
+	UE_LOG(LogTemp, Warning, TEXT("[Chevaux] Pas de pelouse autour de la mairie : on garde les parcs trouves automatiquement."));
+	return false;
 }
 
 // -----------------------------------------------------------------------------------

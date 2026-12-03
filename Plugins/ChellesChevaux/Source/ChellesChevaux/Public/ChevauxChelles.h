@@ -100,6 +100,9 @@ struct FReglagesChevaux
 	TArray<FString> MotsSolVert;
 	TArray<FString> MotsInterdits;
 	TArray<FVector> ZonesManuelles; // X, Y en cm, Z = rayon en cm
+	bool bPresMairie = false;       // 03/12 : tous les chevaux dans le parc de la mairie
+	float RayonMairie = 13000.f;    // cm
+	FString MotMairie = TEXT("mairie");
 	float VitesseBalade = 170.f;
 	float VitesseTrot = 380.f;
 	float ChanceTrot = 0.25f;
@@ -173,6 +176,8 @@ private:
 	void TracerUnPeu(int32 Combien);
 	void FormerZones();
 	void ZonesDepuis(const TMap<FIntPoint, float>& Sol, int32 Minimum);
+	bool TrouverMairie(FVector& Centre, FBox& Boite) const;
+	bool ZoneMairie();
 	FIntPoint CelluleDe(const FVector& P) const;
 	FVector CentreCellule(const FIntPoint& C) const;
 	FVector PointSol(const FIntPoint& C) const;
