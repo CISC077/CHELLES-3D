@@ -1,0 +1,68 @@
+# ============================================================
+#  LES CHEVAUX EN LIBERTE DE CHELLES 3D  (plugin ChellesChevaux)
+#  Modifiez une valeur avec le Bloc-notes, enregistrez, puis relancez le jeu
+#  (ou console touche ² : Chelles.Chevaux Relire). Pas besoin de recompiler.
+#  Les lignes qui commencent par # sont des commentaires.
+# ============================================================
+
+# Oui = les chevaux existent, Non = pas de chevaux
+Actif=Oui
+
+# ---------------- LES CHEVAUX (3 depuis le 02/12, moitie moins pour la fluidite) ----------------
+# Une ligne par cheval :  Cheval=NOM | reglage=valeur | reglage=valeur ...
+#   texture  : Light_Brown (marron clair), Dark_Brown (marron fonce), WhiteSpot (pie marron et blanc)
+#   criniere : White, Black, ou Pack (celle d'origine)
+#   gris     : 0 = couleurs de la texture, 1 = en noir et blanc (puis teinte)
+#   contraste: 0..1, assombrit les parties foncees (pour le pie noir et blanc)
+#   teinte   : couleur Rouge,Vert,Bleu de 0 a 255 (comme dans Paint)
+#   lumiere  : 1 = normal, plus grand = plus clair, plus petit = plus fonce
+#   taches   : 0 = sans taches, 1 = mouchete
+#   couleurtaches, tachestaille (plus grand = taches plus petites), tachesquantite (0..1)
+#   vitesse  : 1 = normal, 2 = deux fois plus rapide
+# 02/12 : 3 chevaux seulement (les 3 autres sont en commentaire, enlevez le # pour les remettre).
+# Ancien fichier : Chevaux.txt.avant_moitie_2026-12-02
+Cheval=BLANC        | texture=Light_Brown | criniere=White | gris=1 | teinte=255,255,255 | lumiere=2.6
+Cheval=NOIR         | texture=Dark_Brown  | criniere=Black | gris=1 | teinte=255,255,255 | lumiere=0.12
+#Cheval=MARRON       | texture=Dark_Brown  | criniere=Black | gris=0 | lumiere=1
+#Cheval=MARRON-BLANC | texture=WhiteSpot   | criniere=Pack  | gris=0 | lumiere=1
+#Cheval=NOIR-BLANC   | texture=WhiteSpot   | criniere=Black | gris=1 | contraste=1 | lumiere=1.15
+Cheval=FEU          | texture=Light_Brown | criniere=Black | gris=1 | teinte=255,120,20 | lumiere=2.2 | taches=1 | couleurtaches=10,8,6 | tachestaille=9 | tachesquantite=0.4 | vitesse=2
+
+# Modele de cheval (pack HorseStarterKit : on peut le monter)
+ClasseCheval=/Game/HorseStarterKit/Blueprint/BP_Rideable_LightBrown_Horse.BP_Rideable_LightBrown_Horse_C
+# Materiau cree par INSTALLER_CHEVAUX.bat
+Materiau=/Game/Chelles/Chevaux/M_Cheval_Robe.M_Cheval_Robe
+
+# ---------------- OU ILS VIVENT ----------------
+# 03/12 : Oui = TOUS les chevaux vivent dans le parc autour de la mairie de Chelles
+# (la plus grande pelouse a moins de RayonMairieMetres de la mairie). Non = parcs trouves partout.
+PresDeLaMairie=Oui
+RayonMairieMetres=130
+# Le jeu cherche tout seul les parcs et les forets : sol d'herbe (Landscape) avec des arbres
+# a moins de RayonArbresMetres. Les routes, trottoirs, toits et l'eau sont interdits.
+ChevauxParZone=2
+TailleMinZoneM2=2500
+RayonArbresMetres=35
+ArbresMin=2
+CelluleMetres=10
+PenteMaxDegres=35
+MotsArbres=tree,arbre,pine,sapin,oak,chene,birch,bouleau,forest,foret,spruce,maple,erable,beech,hetre,conifer,fir,willow,saule,poplar,peuplier,bush,buisson,hedge,haie,shrub
+MotsSolVert=grass,herbe,gazon,pelouse,lawn,parc,park,forest,foret,field,champ,prairie,meadow,ground,dirt,terre
+MotsInterdits=road,route,asphalt,trottoir,sidewalk,pavement,parking,water,_eau,eau_,riviere,river,rail,building,batiment,roof,toit,pont,bridge
+# Pour choisir vous-meme : Zone=X;Y;Rayon en metres (une ligne par zone, enlevez le #).
+# Les coordonnees X/Y sont dans le journal (console ² : Chelles.Chevaux).
+#Zone=120;-340;80
+
+# ---------------- PROMENADE ----------------
+# Vitesses en cm/s (un passant marche a ~150). Le cheval FEU va x2.
+VitesseBalade=170
+VitesseTrot=380
+ChanceTrot=0.25
+PauseMinSecondes=4
+PauseMaxSecondes=14
+
+# ---------------- MONTER ----------------
+# Touche E a moins de X metres d'un cheval libre = monter. E sur le cheval = descendre.
+DistanceMonterMetres=4.5
+# Oui = la selle et le cavalier n'apparaissent que quand quelqu'un monte le cheval
+SelleSeulementMonte=Oui
