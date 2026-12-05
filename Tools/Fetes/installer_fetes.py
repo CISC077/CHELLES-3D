@@ -5,7 +5,9 @@ Ce que fait ce script (la carte Rachid n'est PAS modifiee) :
   1. cree /Game/Chelles/Fetes/M_Fetes_Lumiere : materiau qui brille (etincelles du feu d'artifice,
      visages des citrouilles, ecran de la scene). Parametres : Couleur, Force ;
   2. cree /Game/Chelles/Fetes/M_Fetes_Fantome : materiau transparent des fantomes. Parametres : Couleur, Force, Opacite ;
-  3. ajoute dans Config/DefaultGame.ini les dossiers a emporter dans le jeu complet (packaging) :
+  3. (05/12/2026, NOEL) importe les musiques de Noel et les grelots du traineau (fichiers .wav de
+     Plugins/ChellesFetes/Musiques, fabriques par Claude, libres de droits) dans /Game/Chelles/Fetes/Musiques ;
+  4. ajoute dans Config/DefaultGame.ini les dossiers a emporter dans le jeu complet (packaging) :
      /Game/Chelles/Fetes, les danseurs ActorCore et les musiques /Game/WAV
      (copie de l'ancien fichier : Config/DefaultGame.ini.avant_fetes).
 
@@ -20,8 +22,12 @@ import unreal
 DOSSIER = "/Game/Chelles/Fetes"
 LUMIERE = DOSSIER + "/M_Fetes_Lumiere"
 FANTOME = DOSSIER + "/M_Fetes_Fantome"
+MUSIQUES = DOSSIER + "/Musiques"
 A_EMPORTER = [
     "/Game/Chelles/Fetes",
+    "/Game/Christmas_pack/Mesh/Decoration",
+    "/Game/ChristmasHoliday/Sounds/Music",
+    "/Game/ChristmasHoliday/Meshes",
     "/Game/ActorCore_Sample_Motions/Dummy_Female",
     "/Game/ActorCore_Sample_Motions/Pose_dance_catwalk_Female",
     "/Game/ActorCore_Sample_Motions/Shaders",
@@ -109,6 +115,41 @@ def materiau_fantome():
     ecrire("OK " + FANTOME)
 
 
+def importer_musiques():
+    source = os.path.join(PROJET, "Plugins", "ChellesFetes", "Musiques")
+    if not os.path.isdir(source):
+        ecrire("ATTENTION : dossier " + source + " introuvable, pas de musique de Noel importee.")
+        return
+    if not eal.does_directory_exist(MUSIQUES):
+        eal.make_directory(MUSIQUES)
+    taches = []
+    for nom in sorted(os.listdir(source)):
+        if not nom.lower().endswith(".wav"):
+            continue
+        t = unreal.AssetImportTask()
+        t.set_editor_property("filename", os.path.join(source, nom))
+        t.set_editor_property("destination_path", MUSIQUES)
+        t.set_editor_property("automated", True)
+        t.set_editor_property("replace_existing", True)
+        t.set_editor_property("save", True)
+        taches.append(t)
+    if not taches:
+        ecrire("ATTENTION : aucun .wav dans " + source)
+        return
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(taches)
+    for t in taches:
+        nom = os.path.splitext(os.path.basename(t.get_editor_property("filename")))[0]
+        chemin = MUSIQUES + "/" + nom
+        if eal.does_asset_exist(chemin):
+            son = eal.load_asset(chemin)
+            if nom.startswith("Grelots"):
+                son.set_editor_property("looping", True)  # les grelots tournent en boucle sur le traineau
+                eal.save_asset(chemin, only_if_is_dirty=False)
+            ecrire("OK " + chemin)
+        else:
+            ecrire("ECHEC import " + nom)
+
+
 def dossiers_a_emporter():
     ini = os.path.join(PROJET, "Config", "DefaultGame.ini")
     if not os.path.isfile(ini):
@@ -151,11 +192,12 @@ try:
         eal.make_directory(DOSSIER)
     materiau_lumiere()
     materiau_fantome()
+    importer_musiques()
     dossiers_a_emporter()
     ecrire("")
-    ecrire("TERMINE. Ouvrez CHELLES 3D et faites Play.")
-    ecrire("Pour essayer sans attendre la date : console (touche ²) puis")
-    ecrire("   Chelles.Fetes Halloween   ou   Chelles.Fetes Juillet   ou   Chelles.Fetes Musique")
+    ecrire("TERMINE. Ouvrez CHELLES 3D et faites Play : en decembre, c'est NOEL tout le mois.")
+    ecrire("Pour essayer une autre fete : console (touche a gauche du 1) puis")
+    ecrire("   Chelles.Fetes Noel   /   Halloween   /   Juillet   /   Musique   /   Auto   /   Mois")
 except Exception:
     ecrire("ERREUR :")
     ecrire(traceback.format_exc())
