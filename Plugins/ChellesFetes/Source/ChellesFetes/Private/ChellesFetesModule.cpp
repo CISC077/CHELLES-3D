@@ -5,10 +5,11 @@
 #include "HAL/IConsoleManager.h"
 #include "Modules/ModuleManager.h"
 #include "FetesChelles.h"
+#include "FetesRelais.h"
 
 namespace
 {
-	/** Console (touche ²) : Chelles.Fetes [Info|Halloween|Juillet|Musique|Non|Auto|Feux|PoserScene|RetirerScene|Relire] */
+	/** Console (touche ²) : Chelles.Fetes [Info|Mois|Noel|Halloween|Juillet|Musique|Non|Auto|Feux|PoserScene|RetirerScene|Relire] */
 	void CommandeFetes(const TArray<FString>& Arguments, UWorld* Monde)
 	{
 		if (!Monde)
@@ -24,7 +25,7 @@ namespace
 
 	FAutoConsoleCommandWithWorldAndArgs GCommandeFetes(
 		TEXT("Chelles.Fetes"),
-		TEXT("Fetes du calendrier : Info, Halloween, Juillet, Musique, Non, Auto (selon la date), Feux (feu d'artifice maintenant), PoserScene, RetirerScene, Relire"),
+		TEXT("Fetes du calendrier : Info, Mois (calendrier), Noel, Halloween, Juillet, Musique, Non, Auto (selon la date), Feux (feu d'artifice maintenant), PoserScene, RetirerScene, Relire"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CommandeFetes));
 }
 
@@ -45,8 +46,19 @@ private:
 	static void AuDemarrage(const UWorld::FActorsInitializedParams& Infos)
 	{
 		UWorld* Monde = Infos.World;
-		// Uniquement en jeu, et pas sur un serveur dedie : chaque joueur voit la fete de son PC (decor sans collision).
-		if (!Monde || !Monde->IsGameWorld() || Monde->GetNetMode() == NM_DedicatedServer)
+		if (!Monde || !Monde->IsGameWorld())
+		{
+			return;
+		}
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		// Serveur (ou solo) : un relais par joueur pour les bonus de vie de Noel (buches, chocolat chaud)
+		if (Monde->GetNetMode() != NM_Client && !TActorIterator<AFetesServeur>(Monde))
+		{
+			Monde->SpawnActor<AFetesServeur>(AFetesServeur::StaticClass(), FTransform::Identity, Params);
+		}
+		// Le decor de fete : pas sur un serveur dedie, chaque joueur voit la fete de son PC (decor sans collision).
+		if (Monde->GetNetMode() == NM_DedicatedServer)
 		{
 			return;
 		}
@@ -54,8 +66,6 @@ private:
 		{
 			return; // deja la
 		}
-		FActorSpawnParameters Params;
-		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		Monde->SpawnActor<AFetesChelles>(AFetesChelles::StaticClass(), FTransform::Identity, Params);
 	}
 

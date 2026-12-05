@@ -5,11 +5,86 @@
 #  Les lignes qui commencent par # sont des commentaires.
 # ============================================================
 
+# ============================================================
+#  CALENDRIER : UNE FETE PAR MOIS
+#  Dans chaque mois : Fete= le nom de la fete (Aucune = rien ce mois-la)
+#  Du= et Au= : les jours du mois ou la fete a lieu (1 et 31 = tout le mois)
+#  Fetes qui existent deja : Noel, Halloween, 14Juillet, Musique
+#  (Halloween, 14 juillet et fete de la musique ont AUSSI leurs dates precises plus bas,
+#   qui passent avant le calendrier.)
+#  Pour tester une fete tout de suite : console ² puis  Chelles.Fetes Noel  (ou Halloween, Juillet, Musique)
+#  Voir le calendrier en jeu : Chelles.Fetes Mois
+# ============================================================
+[JANVIER]
+Fete=Aucune
+Du=1
+Au=31
+
+[FEVRIER]
+Fete=Aucune
+Du=1
+Au=31
+
+[MARS]
+Fete=Aucune
+Du=1
+Au=31
+
+[AVRIL]
+Fete=Aucune
+Du=1
+Au=31
+
+[MAI]
+Fete=Aucune
+Du=1
+Au=31
+
+[JUIN]
+Fete=Aucune
+Du=1
+Au=31
+
+[JUILLET]
+Fete=Aucune
+Du=1
+Au=31
+
+[AOUT]
+Fete=Aucune
+Du=1
+Au=31
+
+[SEPTEMBRE]
+Fete=Aucune
+Du=1
+Au=31
+
+[OCTOBRE]
+Fete=Aucune
+Du=1
+Au=31
+
+[NOVEMBRE]
+Fete=Aucune
+Du=1
+Au=31
+
+[DECEMBRE]
+# NOEL tout le mois de decembre
+Fete=Noel
+Du=1
+Au=31
+
+# ============================================================
+#  REGLAGES GENERAUX ET DES FETES (valables toute l'annee)
+# ============================================================
+[REGLAGES]
 # Oui = les fetes arrivent selon la date du PC, Non = plugin eteint
 Actif=Oui
 
-# Auto      = selon la date du PC (voir les dates plus bas)
-# Halloween / 14Juillet / Musique = cette fete tout le temps (pour tester)
+# Auto      = selon la date du PC (calendrier ci-dessus + dates precises plus bas)
+# Noel / Halloween / 14Juillet / Musique = cette fete tout le temps (pour tester)
 # Non       = aucune fete
 Mode=Auto
 
@@ -83,3 +158,64 @@ Musiques=/Game/WAV/WAV_Synthwave_Cyberpunk_Track_01 ; /Game/WAV/WAV_Synthwave_Cy
 VolumeMusique=0.8
 # On entend la musique jusqu'a PorteeMusique metres de la scene
 PorteeMusique=70
+
+# ---------------- NOEL (decembre) ----------------
+# Sapins : ce sont ceux de ChellesMeteo (Plugins\ChellesMeteo\Meteo.txt, SapinsAuto=).
+# On leur ajoute des boules lumineuses multicolores qui scintillent + une etoile en haut.
+BoulesParSapin=36
+# Taille d'une boule en cm, et brillance
+TailleBoule=9
+ForceBoules=12
+# Vitesse du scintillement (0 = fixe)
+Scintillement=1
+EtoileSapin=Oui
+# Couleurs R,G,B separees par ;  (rouge ; vert ; bleu ; or ; rose ; cyan)
+CouleursBoules=1,0.05,0.05 ; 0.05,1,0.15 ; 0.1,0.3,1 ; 1,0.75,0.05 ; 1,0.1,0.8 ; 0.1,0.9,1
+# Si ChellesMeteo n'a pose aucun sapin, nombre de sapins poses par la fete (0 = aucun)
+SapinsSecours=8
+
+# Ambiance un peu sombre et orangee (le ciel et le cycle jour/nuit de ChellesMeteo continuent de tourner)
+CielNoel=Oui
+# Teinte le jour et la nuit (R,G,B : 1,1,1 = normal ; moins de bleu = plus orange)
+TeinteCiel=1,0.86,0.70
+TeinteCielNuit=1,0.78,0.58
+# 0 = pas plus sombre, 0.35 = un peu plus sombre, 1 = moitie moins de lumiere
+AssombrirCiel=0.35
+
+# Le traineau du Pere Noel suit le circuit des bus navettes (ChellesBus) et lache des cadeaux
+Traineau=Oui
+# Vitesse (km/h), hauteur au-dessus de la route (metres), taille (1 = normal)
+VitesseTraineau=45
+HauteurTraineau=35
+TailleTraineau=1
+# Un cadeau toutes les X secondes ; cadeaux par terre en meme temps (le plus vieux disparait) ; duree au sol (secondes)
+CadeauToutesLes=6
+CadeauxAuSolMax=30
+DureeCadeauSol=180
+# Taille d'un cadeau (cm) et XP gagnee en le ramassant (on passe dessus)
+TailleCadeau=45
+XPCadeau=15
+# Son des grelots du traineau (vide = pas de son)
+SonGrelots=/Game/Chelles/Fetes/Musiques/Grelots_Traineau
+VolumeGrelots=0.8
+
+# Musique de Noel tout le mois (touche N = couper / remettre). Morceaux joues l'un apres l'autre.
+# Les 4 premiers sont fabriques pour CHELLES 3D (airs traditionnels du domaine public, aucun droit a payer).
+# Le 5e est le Jingle Bells du pack ChristmasHoliday du projet.
+MusiquesNoel=/Game/Chelles/Fetes/Musiques/Noel_1_Grelots_de_Chelles ; /Game/Chelles/Fetes/Musiques/Noel_2_Joyeux_Noel ; /Game/Chelles/Fetes/Musiques/Noel_3_Douce_Nuit ; /Game/Chelles/Fetes/Musiques/Noel_4_Houx_et_Guirlandes ; /Game/ChristmasHoliday/Sounds/Music/Cue_JingleBells
+VolumeMusiqueNoel=0.35
+
+# Buches de Noel (au pied des sapins puis dans le quartier) : on passe dessus = +VIE
+Buches=12
+VieBuche=40
+# Une buche mangee revient au bout de X secondes
+ReapparitionBuche=240
+
+# Distributeurs de chocolat chaud aux marshmallows (a cote des arrets de bus) : on se met devant = +VIE
+Distributeurs=6
+VieChocolat=25
+# Attente (secondes) avant de reprendre un chocolat au meme distributeur
+AttenteChocolat=60
+
+# Distance max (metres) autour du point de depart pour les buches et distributeurs
+RayonNoel=300

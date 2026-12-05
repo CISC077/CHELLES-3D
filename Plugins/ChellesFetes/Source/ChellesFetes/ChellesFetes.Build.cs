@@ -10,7 +10,8 @@ public class ChellesFetes : ModuleRules
 		{
 			"Core",
 			"CoreUObject",
-			"Engine"
+			"Engine",
+			"InputCore"
 		});
 	}
 }

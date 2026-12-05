@@ -1,11 +1,13 @@
 // CHELLES 3D - Evenements du calendrier (UE 4.27)
 #include "FetesChelles.h"
+#include "FetesRelais.h"
 
 #include "Animation/AnimationAsset.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/PostProcessComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -134,6 +136,38 @@ namespace
 	{
 		return FString::Printf(TEXT("%02d/%02d"), MMJJ % 100, MMJJ / 100);
 	}
+
+	const TCHAR* NomsMois[13] = { TEXT(""), TEXT("JANVIER"), TEXT("FEVRIER"), TEXT("MARS"), TEXT("AVRIL"), TEXT("MAI"), TEXT("JUIN"),
+		TEXT("JUILLET"), TEXT("AOUT"), TEXT("SEPTEMBRE"), TEXT("OCTOBRE"), TEXT("NOVEMBRE"), TEXT("DECEMBRE") };
+
+	/** "[DECEMBRE]" ou "[ DECEMBRE - NOEL ]" -> 12, sinon 0 */
+	int32 LireMois(const FString& Ligne)
+	{
+		FString Nom = Ligne.Mid(1, Ligne.Len() - 2).TrimStartAndEnd().ToUpper();
+		Nom.ReplaceInline(TEXT("\u00C9"), TEXT("E")); // E accent aigu (FEVRIER, DECEMBRE)
+		Nom.ReplaceInline(TEXT("\u00E9"), TEXT("E"));
+		Nom.ReplaceInline(TEXT("\u00DB"), TEXT("U")); // AOUT
+		Nom.ReplaceInline(TEXT("\u00FB"), TEXT("U"));
+		for (int32 m = 1; m <= 12; ++m)
+		{
+			if (Nom.StartsWith(NomsMois[m]))
+			{
+				return m;
+			}
+		}
+		return 0;
+	}
+
+	/** Nom de fete ecrit dans Fetes.txt -> fete. */
+	EFeteChelles FeteDuNom(const FString& Ecrit)
+	{
+		const FString V = Ecrit.Replace(TEXT("\u00EB"), TEXT("e")).Replace(TEXT("\u00CB"), TEXT("E")); // Noel avec trema
+		if (V.Contains(TEXT("Noel"), ESearchCase::IgnoreCase) || V.Contains(TEXT("Christmas"), ESearchCase::IgnoreCase)) { return EFeteChelles::Noel; }
+		if (V.Contains(TEXT("Halloween"), ESearchCase::IgnoreCase)) { return EFeteChelles::Halloween; }
+		if (V.Contains(TEXT("Juillet"), ESearchCase::IgnoreCase) || V.Contains(TEXT("Artifice"), ESearchCase::IgnoreCase)) { return EFeteChelles::QuatorzeJuillet; }
+		if (V.Contains(TEXT("Musique"), ESearchCase::IgnoreCase)) { return EFeteChelles::FeteMusique; }
+		return EFeteChelles::Aucune;
+	}
 }
 
 AFetesChelles::AFetesChelles()
@@ -162,6 +196,21 @@ void AFetesChelles::LireReglages()
 		TEXT("/Game/WAV/WAV_Synthwave_Cyberpunk_Track_01"), TEXT("/Game/WAV/WAV_Synthwave_Cyberpunk_Track_02"),
 		TEXT("/Game/WAV/WAV_Synthwave_Cyberpunk_Track_03"), TEXT("/Game/WAV/WAV_Synthwave_Cyberpunk_Track_04"),
 		TEXT("/Game/WAV/WAV_Synthwave_Cyberpunk_Track_05") };
+	// Calendrier par defaut : Noel tout le mois de decembre (le jeu complet n'emporte pas Fetes.txt)
+	for (int32 m = 0; m <= 12; ++m)
+	{
+		R.FeteDuMois[m] = TEXT("Aucune");
+		R.JourDebutMois[m] = 1;
+		R.JourFinMois[m] = 31;
+	}
+	R.FeteDuMois[12] = TEXT("Noel");
+	R.CouleursBoules = {
+		FLinearColor(1.f, 0.05f, 0.05f), FLinearColor(0.05f, 1.f, 0.15f), FLinearColor(0.1f, 0.3f, 1.f),
+		FLinearColor(1.f, 0.75f, 0.05f), FLinearColor(1.f, 0.1f, 0.8f), FLinearColor(0.1f, 0.9f, 1.f) };
+	R.MusiquesNoel = {
+		TEXT("/Game/Chelles/Fetes/Musiques/Noel_1_Grelots_de_Chelles"), TEXT("/Game/Chelles/Fetes/Musiques/Noel_2_Joyeux_Noel"),
+		TEXT("/Game/Chelles/Fetes/Musiques/Noel_3_Douce_Nuit"), TEXT("/Game/Chelles/Fetes/Musiques/Noel_4_Houx_et_Guirlandes"),
+		TEXT("/Game/ChristmasHoliday/Sounds/Music/Cue_JingleBells") };
 
 	TArray<FString> Lignes;
 	const FString Chemin = FPaths::Combine(Dossier(), TEXT("Fetes.txt"));
@@ -170,11 +219,17 @@ void AFetesChelles::LireReglages()
 		Message(Chemin + TEXT(" introuvable : reglages par defaut."));
 		return;
 	}
+	int32 Mois = 0; // section [JANVIER]...[DECEMBRE] en cours
 	for (FString Ligne : Lignes)
 	{
 		Ligne.TrimStartAndEndInline();
 		if (Ligne.IsEmpty() || Ligne.StartsWith(TEXT("#")) || Ligne.StartsWith(TEXT(";")))
 		{
+			continue;
+		}
+		if (Ligne.StartsWith(TEXT("[")) && Ligne.EndsWith(TEXT("]")))
+		{
+			Mois = LireMois(Ligne);
 			continue;
 		}
 		FString Cle, V;
@@ -185,7 +240,10 @@ void AFetesChelles::LireReglages()
 		Cle.TrimStartAndEndInline();
 		V.TrimStartAndEndInline();
 
-		if (Cle == TEXT("Actif")) { R.bActif = Oui(V); }
+		if (Mois > 0 && Cle == TEXT("Fete")) { R.FeteDuMois[Mois] = V.IsEmpty() ? TEXT("Aucune") : V; }
+		else if (Mois > 0 && Cle == TEXT("Du")) { R.JourDebutMois[Mois] = FMath::Clamp(FCString::Atoi(*V), 1, 31); }
+		else if (Mois > 0 && Cle == TEXT("Au")) { R.JourFinMois[Mois] = FMath::Clamp(FCString::Atoi(*V), 1, 31); }
+		else if (Cle == TEXT("Actif")) { R.bActif = Oui(V); }
 		else if (Cle == TEXT("Mode")) { R.Mode = V; }
 		else if (Cle == TEXT("Carte")) { R.Carte = V; }
 		else if (Cle == TEXT("HalloweenDebut")) { R.HalloweenDebut = LireDate(V, R.HalloweenDebut); }
@@ -237,6 +295,53 @@ void AFetesChelles::LireReglages()
 		else if (Cle == TEXT("VolumeMusique")) { R.VolumeMusique = FMath::Clamp(Nombre(V), 0.f, 4.f); }
 		else if (Cle == TEXT("PorteeMusique")) { R.PorteeMusique = FMath::Clamp(Nombre(V), 5.f, 1000.f); }
 		else if (Cle == TEXT("RotationDanseurs")) { R.RotationDanseurs = Nombre(V); }
+		// Noel
+		else if (Cle == TEXT("BoulesParSapin")) { R.BoulesParSapin = FMath::Clamp(FCString::Atoi(*V), 0, 150); }
+		else if (Cle == TEXT("TailleBoule")) { R.TailleBoule = FMath::Clamp(Nombre(V), 2.f, 60.f); }
+		else if (Cle == TEXT("ForceBoules")) { R.ForceBoules = FMath::Clamp(Nombre(V), 0.5f, 200.f); }
+		else if (Cle == TEXT("Scintillement")) { R.Scintillement = FMath::Clamp(Nombre(V), 0.f, 10.f); }
+		else if (Cle == TEXT("EtoileSapin")) { R.bEtoileSapin = Oui(V); }
+		else if (Cle == TEXT("SapinsSecours")) { R.SapinsSecours = FMath::Clamp(FCString::Atoi(*V), 0, 40); }
+		else if (Cle == TEXT("CouleursBoules"))
+		{
+			TArray<FLinearColor> Couleurs;
+			for (const FString& C : LireListe(V))
+			{
+				FLinearColor Lue;
+				if (LireCouleur(C, Lue))
+				{
+					Couleurs.Add(Lue);
+				}
+			}
+			if (Couleurs.Num() > 0)
+			{
+				R.CouleursBoules = Couleurs;
+			}
+		}
+		else if (Cle == TEXT("CielNoel")) { R.bCielNoel = Oui(V); }
+		else if (Cle == TEXT("TeinteCiel")) { LireCouleur(V, R.TeinteCiel); }
+		else if (Cle == TEXT("TeinteCielNuit")) { LireCouleur(V, R.TeinteCielNuit); }
+		else if (Cle == TEXT("AssombrirCiel")) { R.AssombrirCiel = FMath::Clamp(Nombre(V), 0.f, 3.f); }
+		else if (Cle == TEXT("Traineau")) { R.bTraineau = Oui(V); }
+		else if (Cle == TEXT("VitesseTraineau")) { R.VitesseTraineau = FMath::Clamp(Nombre(V), 5.f, 300.f); }
+		else if (Cle == TEXT("HauteurTraineau")) { R.HauteurTraineau = FMath::Clamp(Nombre(V), 5.f, 300.f); }
+		else if (Cle == TEXT("TailleTraineau")) { R.TailleTraineau = FMath::Clamp(Nombre(V), 0.3f, 5.f); }
+		else if (Cle == TEXT("CadeauToutesLes")) { R.CadeauToutesLes = FMath::Clamp(Nombre(V), 1.f, 600.f); }
+		else if (Cle == TEXT("CadeauxAuSolMax")) { R.CadeauxAuSolMax = FMath::Clamp(FCString::Atoi(*V), 1, 100); }
+		else if (Cle == TEXT("DureeCadeauSol")) { R.DureeCadeauSol = FMath::Clamp(Nombre(V), 10.f, 3600.f); }
+		else if (Cle == TEXT("TailleCadeau")) { R.TailleCadeauTraineau = FMath::Clamp(Nombre(V), 10.f, 200.f); }
+		else if (Cle == TEXT("XPCadeau")) { R.XPCadeauTraineau = FMath::Clamp(FCString::Atoi(*V), 0, 1000); }
+		else if (Cle == TEXT("SonGrelots")) { R.SonGrelots = V; }
+		else if (Cle == TEXT("VolumeGrelots")) { R.VolumeGrelots = FMath::Clamp(Nombre(V), 0.f, 4.f); }
+		else if (Cle == TEXT("MusiquesNoel")) { R.MusiquesNoel = LireListe(V); }
+		else if (Cle == TEXT("VolumeMusiqueNoel")) { R.VolumeMusiqueNoel = FMath::Clamp(Nombre(V), 0.f, 4.f); }
+		else if (Cle == TEXT("Buches")) { R.Buches = FMath::Clamp(FCString::Atoi(*V), 0, 60); }
+		else if (Cle == TEXT("VieBuche")) { R.VieBuche = FMath::Clamp(Nombre(V), 1.f, 1000.f); }
+		else if (Cle == TEXT("ReapparitionBuche")) { R.ReapparitionBuche = FMath::Clamp(Nombre(V), 5.f, 36000.f); }
+		else if (Cle == TEXT("Distributeurs")) { R.Distributeurs = FMath::Clamp(FCString::Atoi(*V), 0, 40); }
+		else if (Cle == TEXT("VieChocolat")) { R.VieChocolat = FMath::Clamp(Nombre(V), 1.f, 1000.f); }
+		else if (Cle == TEXT("AttenteChocolat")) { R.AttenteChocolat = FMath::Clamp(Nombre(V), 1.f, 3600.f); }
+		else if (Cle == TEXT("RayonNoel")) { R.RayonNoel = FMath::Clamp(Nombre(V), 20.f, 5000.f); }
 	}
 }
 
@@ -247,6 +352,7 @@ FString AFetesChelles::NomFete(EFeteChelles Fete)
 	case EFeteChelles::Halloween: return TEXT("Halloween");
 	case EFeteChelles::QuatorzeJuillet: return TEXT("14 juillet");
 	case EFeteChelles::FeteMusique: return TEXT("Fete de la musique");
+	case EFeteChelles::Noel: return TEXT("Noel");
 	default: return TEXT("aucune");
 	}
 }
@@ -258,6 +364,13 @@ EFeteChelles AFetesChelles::FeteDuJour() const
 	if (DansPeriode(Jour, Reglages.HalloweenDebut, Reglages.HalloweenFin)) { return EFeteChelles::Halloween; }
 	if (DansPeriode(Jour, Reglages.JuilletDebut, Reglages.JuilletFin)) { return EFeteChelles::QuatorzeJuillet; }
 	if (DansPeriode(Jour, Reglages.MusiqueDebut, Reglages.MusiqueFin)) { return EFeteChelles::FeteMusique; }
+	// Calendrier : la fete du mois (section [MOIS] de Fetes.txt), entre les jours Du= et Au=
+	const int32 M = Maintenant.GetMonth();
+	const int32 J = Maintenant.GetDay();
+	if (J >= Reglages.JourDebutMois[M] && J <= Reglages.JourFinMois[M])
+	{
+		return FeteDuNom(Reglages.FeteDuMois[M]);
+	}
 	return EFeteChelles::Aucune;
 }
 
@@ -275,6 +388,7 @@ EFeteChelles AFetesChelles::FeteVoulue() const
 	if (M.Equals(TEXT("Halloween"), ESearchCase::IgnoreCase)) { return EFeteChelles::Halloween; }
 	if (M.Contains(TEXT("Juillet"), ESearchCase::IgnoreCase)) { return EFeteChelles::QuatorzeJuillet; }
 	if (M.Contains(TEXT("Musique"), ESearchCase::IgnoreCase)) { return EFeteChelles::FeteMusique; }
+	if (M.Contains(TEXT("Noel"), ESearchCase::IgnoreCase)) { return EFeteChelles::Noel; }
 	if (M.Equals(TEXT("Non"), ESearchCase::IgnoreCase)) { return EFeteChelles::Aucune; }
 	return FeteDuJour();
 }
@@ -306,6 +420,7 @@ void AFetesChelles::BeginPlay()
 	}
 
 	const EFeteChelles Fete = FeteVoulue();
+	Message(TEXT("Calendrier : ") + TexteCalendrier());
 	Message(FString::Printf(TEXT("Pret. Mode %s, fete du jour : %s. Halloween %s-%s, 14 juillet %s-%s, musique %s-%s. Console : Chelles.Fetes Info"),
 		*Reglages.Mode, *NomFete(FeteDuJour()),
 		*TexteDate(Reglages.HalloweenDebut), *TexteDate(Reglages.HalloweenFin),
@@ -344,6 +459,10 @@ void AFetesChelles::Lancer(EFeteChelles Fete)
 		LancerMusique();
 		Message(TEXT("FETE DE LA MUSIQUE : une scene est installee dans le quartier, suivez la musique !"), true, FColor::Magenta);
 		break;
+	case EFeteChelles::Noel:
+		LancerNoel();
+		Message(TEXT("JOYEUX NOEL A CHELLES ! Suivez le traineau, ramassez ses cadeaux, buches de Noel et chocolat chaud = +VIE  (N = couper la musique)"), true, FColor(255, 70, 60));
+		break;
 	default:
 		break;
 	}
@@ -369,6 +488,11 @@ void AFetesChelles::Arreter()
 	}
 	Coiffes.Reset();
 	PassantsVus.Reset();
+	if (MusiqueNoel)
+	{
+		MusiqueNoel->OnAudioFinished.RemoveAll(this);
+		MusiqueNoel->Stop();
+	}
 	for (UActorComponent* C : Crees)
 	{
 		if (C)
@@ -392,6 +516,29 @@ void AFetesChelles::Arreter()
 	Projecteurs.Reset();
 	Lumieres.Reset();
 	Musique = nullptr;
+	// Noel
+	MusiqueNoel = nullptr;
+	Grelots = nullptr;
+	for (FCadeauTraineau& C : CadeauxTraineau)
+	{
+		if (C.Maillage.IsValid())
+		{
+			C.Maillage->DestroyComponent();
+		}
+	}
+	CadeauxTraineau.Reset();
+	Boules.Reset();
+	MateriauxBoules.Reset();
+	SapinsDecores.Reset();
+	PiedsDesSapins.Reset();
+	EssaisDecoration = 0;
+	ProchaineDecoration = 0.f;
+	CielNoel = nullptr;
+	Traineau = nullptr;
+	JambesRennes.Reset();
+	bTraineauPlace = false;
+	BonusNoel.Reset();
+	bBonusPoses = false;
 	FeteEnCours = EFeteChelles::Aucune;
 }
 
@@ -1528,6 +1675,9 @@ void AFetesChelles::Tick(float DeltaSeconds)
 	case EFeteChelles::FeteMusique:
 		AnimerMusique(DeltaSeconds);
 		break;
+	case EFeteChelles::Noel:
+		AnimerNoel(DeltaSeconds);
+		break;
 	default:
 		break;
 	}
@@ -1543,7 +1693,16 @@ void AFetesChelles::Commande(const TArray<FString>& Arguments)
 		Message(TEXT("Pas de fete sur cette carte (reglage Carte= dans Fetes.txt)."), true);
 		return;
 	}
-	if (Action.Equals(TEXT("Halloween"), ESearchCase::IgnoreCase))
+	if (Action.Equals(TEXT("Noel"), ESearchCase::IgnoreCase) || Action.Equals(TEXT("Christmas"), ESearchCase::IgnoreCase))
+	{
+		ModeForce = static_cast<int32>(EFeteChelles::Noel);
+		Lancer(EFeteChelles::Noel);
+	}
+	else if (Action.Equals(TEXT("Mois"), ESearchCase::IgnoreCase) || Action.Equals(TEXT("Calendrier"), ESearchCase::IgnoreCase))
+	{
+		Message(TEXT("Calendrier : ") + TexteCalendrier(), true, FColor::Yellow);
+	}
+	else if (Action.Equals(TEXT("Halloween"), ESearchCase::IgnoreCase))
 	{
 		ModeForce = static_cast<int32>(EFeteChelles::Halloween);
 		Lancer(EFeteChelles::Halloween);
@@ -1593,6 +1752,12 @@ void AFetesChelles::Commande(const TArray<FString>& Arguments)
 	{
 		Message(FString::Printf(TEXT("Fete en cours : %s (date du jour : %s). %d citrouille(s) lumineuse(s), %d fantome(s), %d tete(s) de citrouille, %d etincelle(s), %d projecteur(s)."),
 			*NomFete(FeteEnCours), *NomFete(FeteDuJour()), Bougies.Num(), Fantomes.Num(), Coiffes.Num(), Points.Num(), Projecteurs.Num()), true);
-		Message(TEXT("Chelles.Fetes Halloween | Juillet | Musique | Non | Auto | Feux | PoserScene | RetirerScene | Relire"), true);
+		if (FeteEnCours == EFeteChelles::Noel)
+		{
+			Message(FString::Printf(TEXT("Noel : %d sapin(s) decore(s), circuit du traineau %.0f m, %d cadeau(x) du traineau, %d buche(s)/distributeur(s), musique %s."),
+				SapinsDecores.Num(), LongueurCircuit / 100.f, CadeauxTraineau.Num(), BonusNoel.Num(), bMusiqueCoupee ? TEXT("coupee (N)") : TEXT("en marche")), true);
+		}
+		Message(TEXT("Calendrier : ") + TexteCalendrier(), true, FColor::Yellow);
+		Message(TEXT("Chelles.Fetes Noel | Halloween | Juillet | Musique | Non | Auto | Mois | Feux | PoserScene | RetirerScene | Relire"), true);
 	}
 }
