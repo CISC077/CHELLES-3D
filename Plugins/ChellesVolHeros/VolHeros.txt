@@ -1,0 +1,43 @@
+# CHELLES 3D - Vol des heros : le pack SuperheroFlight pour TOUS les personnages qui volent
+# Modifiez avec le Bloc-notes puis relancez le jeu (pas besoin de recompiler).
+# Les lignes qui commencent par # sont des commentaires.
+
+# Oui = quand un joueur vole (ESPACE en l'air, ou pouvoir ENVOL), il recoit tout le pack SuperheroFlight
+# Non = vol d'avant (simple), sans le pack
+Actif=Oui
+
+# Oui = les animations du pack (vol sur place, vol rapide, esquives, atterrissage de super-heros)
+#       sont recopiees sur le vrai corps du personnage (LENA, SOFIA, soldat, VIP...)
+# Non = le corps garde ses propres animations, le reste du pack marche quand meme
+CopierAnimations=Oui
+
+# Touches pendant le vol (noms de touches Unreal : LeftShift, LeftAlt, RightMouseButton, PageUp, PageDown...)
+# Vol rapide (supersonique, on file dans la direction de la camera) : maintenir
+ToucheVolRapide=LeftShift
+# Esquive (haut / bas / gauche / droite selon la direction) : appui court, seule
+ToucheEsquive=LeftAlt
+# Viser en vol (camera par-dessus l'epaule) : maintenir
+ToucheViser=RightMouseButton
+# 5 styles de vol du pack (A a E) : suivant / precedent
+ToucheStyleSuivant=PageUp
+ToucheStylePrecedent=PageDown
+
+# Style de vol au premier lancement (A, B, C, D ou E). Ensuite le jeu retient le dernier choisi.
+Style=A
+
+# Secondes minimum entre deux esquives
+DelaiEsquive=0.6
+
+# Personnages qui gardent le vol d'avant (morceau du nom de leur Blueprint ou de leur corps, separes par ;)
+# Exemple : Exclus=Hulkin;Pantera     -     Exclus=Aucun pour personne
+Exclus=Aucun
+
+# Oui = les bots / PNJ qui volent recoivent aussi le pack (plus lourd). Non = seulement les joueurs.
+PourLesBots=Non
+
+# Sons en plus de ceux du vol (Plugins\ChellesSonsPouvoirs\SonsPouvoirs.txt fait deja decollage, vol, virages,
+# supersonique et atterrissage). Format : chemin du son | volume | hauteur      -     Aucun = pas de son
+Son.Esquive=/Game/Audio/Camera/Cam_Whoosh_Short_Cue | 0.9 | 1.0
+Son.VolRapide=/Game/SuperPowers/Powers/Speedster/SFX/Cue/WindGust_Cue | 0.8 | 1.1
+Son.Style=/Game/Audio/SoundFX/Whoosh3_Cue | 0.6 | 1.2
+Son.AtterrissageHeros=/Game/SuperPowers/Powers/Super/SFX/Cue/ShockWave_Cue | 0.9 | 0.9

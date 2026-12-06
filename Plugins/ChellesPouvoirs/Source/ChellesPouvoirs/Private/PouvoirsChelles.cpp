@@ -3,13 +3,20 @@
 #include "PouvoirsRelais.h"
 #include "PouvoirsTypes.h"
 #include "BouleDeFeuChelles.h"
+#include "LaserYeuxChelles.h"
+#include "LassoChelles.h"
+#include "PoingsDeFeuChelles.h"
 #include "XPSauvegarde.h"
+#include "SauvegardeJoueur.h"
 #include "SPouvoirsHud.h"
+
+#include <initializer_list>
 
 #include "AIController.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/IAssetRegistry.h"
 #include "BrainComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/InputComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -26,6 +33,8 @@
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
 #include "Misc/ConfigCacheIni.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Misc/PackageName.h"
 #include "GameFramework/PlayerState.h"
 #include "Sound/SoundBase.h"
@@ -70,7 +79,7 @@ APouvoirsChelles::APouvoirsChelles()
 	PrimaryActorTick.bTickEvenWhenPaused = true; // pour cacher la barre d'XP quand le menu met en pause
 	bReplicates = false; // un par machine : les choses partagees passent par APouvoirsRelais
 	SetActorHiddenInGame(true);
-	ToucheUtiliser = EKeys::J;
+	ToucheUtiliser = EKeys::P; // 25/11/2026 : P = POUVOIR (J = danser, demande MERIDJA)
 	ToucheChanger = EKeys::Y;
 }
 
@@ -129,6 +138,8 @@ void APouvoirsChelles::Message(const FString& Texte)
 void APouvoirsChelles::BeginPlay()
 {
 	Super::BeginPlay();
+	ChargerReglages();
+	LirePersonnages();
 	if (GetNetMode() != NM_DedicatedServer)
 	{
 		Charger();
@@ -182,22 +193,29 @@ void APouvoirsChelles::LierClavier()
 
 void APouvoirsChelles::Charger()
 {
-	if (UGameplayStatics::DoesSaveGameExist(EmplacementXP, 0))
+	NomSauvegarde = ChellesSauvegarde::Emplacement(this, EmplacementXP);
+	if (UXPSauvegarde* S = ChellesSauvegarde::Lire<UXPSauvegarde>(NomSauvegarde))
 	{
-		if (UXPSauvegarde* S = Cast<UXPSauvegarde>(UGameplayStatics::LoadGameFromSlot(EmplacementXP, 0)))
-		{
-			XPLocale = FMath::Max(0, S->XP);
-			SecondesJouees = FMath::Max(0.0, S->SecondesJouees);
-			Selection = FMath::Clamp(S->Selection, 0, int32(NombrePouvoirs) - 1);
-		}
+		XPLocale = FMath::Max(0, S->XP);
+		SecondesJouees = FMath::Max(0.0, S->SecondesJouees);
+		Selection = FMath::Clamp(S->Selection, 0, int32(NombrePouvoirs) - 1);
 	}
 	NiveauAnnonce = NiveauPourXP(XPLocale);
 	bCharge = true;
-	UE_LOG(LogTemp, Log, TEXT("[Pouvoirs] XP chargee : %d (niveau %d, %.0f min de jeu)."), XPLocale, NiveauAnnonce, SecondesJouees / 60.0);
+	UE_LOG(LogTemp, Log, TEXT("[Pouvoirs] XP chargee depuis %s.sav : %d (niveau %d, %.0f min de jeu)."),
+		*NomSauvegarde, XPLocale, NiveauAnnonce, SecondesJouees / 60.0);
+	if (XPLocale > 0)
+	{
+		Message(FString::Printf(TEXT("Progression retrouv\u00E9e : niveau %d, %d XP"), NiveauAnnonce, XPLocale));
+	}
 }
 
 void APouvoirsChelles::Sauvegarder()
 {
+	if (!bCharge)
+	{
+		return; // jamais ecraser la sauvegarde avant de l'avoir lue
+	}
 	UXPSauvegarde* S = Cast<UXPSauvegarde>(UGameplayStatics::CreateSaveGameObject(UXPSauvegarde::StaticClass()));
 	if (!S)
 	{
@@ -206,7 +224,7 @@ void APouvoirsChelles::Sauvegarder()
 	S->XP = XPLocale;
 	S->SecondesJouees = SecondesJouees;
 	S->Selection = Selection;
-	UGameplayStatics::SaveGameToSlot(S, EmplacementXP, 0);
+	ChellesSauvegarde::Ecrire(S, NomSauvegarde);
 }
 
 bool APouvoirsChelles::EnJeu() const
@@ -239,6 +257,10 @@ void APouvoirsChelles::CompterTemps(float Secondes)
 
 void APouvoirsChelles::DonnerXP(int32 Quantite, bool bTempsDeJeu)
 {
+	if (Quantite > 0 && Reglages().FonctionPerso == int32(DoubleXP))
+	{
+		Quantite *= 2; // fonction DOUBLE XP du personnage choisi (Personnages.txt)
+	}
 	XPLocale = FMath::Max(0, XPLocale + Quantite);
 	const int32 Niveau = NiveauPourXP(XPLocale);
 	if (Niveau > NiveauAnnonce)
@@ -249,7 +271,7 @@ void APouvoirsChelles::DonnerXP(int32 Quantite, bool bTempsDeJeu)
 		{
 			if (Pouvoir(i).Niveau == Niveau)
 			{
-				SousBanniere = FString::Printf(TEXT("NOUVEAU POUVOIR : %s  -  touche J"), Pouvoir(i).Nom);
+				SousBanniere = FString::Printf(TEXT("NOUVEAU POUVOIR : %s  -  touche P"), Pouvoir(i).Nom);
 				Selection = i;
 			}
 		}
@@ -262,6 +284,233 @@ void APouvoirsChelles::DonnerXP(int32 Quantite, bool bTempsDeJeu)
 	}
 	NiveauAnnonce = Niveau;
 	Sauvegarder();
+}
+
+void APouvoirsChelles::GagnerXPBonus(int32 Quantite, const FString& Raison)
+{
+	if (!bCharge || Quantite == 0)
+	{
+		return;
+	}
+	DonnerXP(Quantite, false); // sauvegarde tout de suite ; le serveur recoit la nouvelle XP au Tick
+	if (!Raison.IsEmpty())
+	{
+		Message(FString::Printf(TEXT("+%d XP : %s"), Quantite, *Raison));
+	}
+}
+
+// ---------------------------------------------------------------------------
+// XP de combat (2026-11-18) : toucher / eliminer un ennemi
+//  - le serveur branche chaque ennemi (bandits, soldats, chargers, zombies FPS_Game, ennemis du plugin
+//    ChellesEnnemis, zombies de l'invasion) sur EnnemiBlesse ;
+//  - il retient le dernier joueur qui l'a touche, et voit quand l'ennemi meurt (isDead, detruit...) ;
+//  - l'XP part sur la machine du tireur (elle y est sauvegardee, comme l'XP du temps de jeu).
+// ---------------------------------------------------------------------------
+
+namespace
+{
+	const FName MarqueSuiviXP(TEXT("ChellesXPSuivi"));
+	const FName MarqueMortXP(TEXT("ChellesXPMort"));
+
+	bool LireBooleenXP(UObject* Objet, std::initializer_list<const TCHAR*> Noms, bool& Valeur)
+	{
+		if (!Objet)
+		{
+			return false;
+		}
+		for (const TCHAR* Nom : Noms)
+		{
+			if (FBoolProperty* P = FindFProperty<FBoolProperty>(Objet->GetClass(), Nom))
+			{
+				Valeur = P->GetPropertyValue_InContainer(Objet);
+				return true;
+			}
+		}
+		return false;
+	}
+}
+
+bool APouvoirsChelles::EstEnnemi(AActor* Acteur) const
+{
+	const ACharacter* Perso = Cast<ACharacter>(Acteur);
+	if (!Perso || Perso->IsPlayerControlled())
+	{
+		return false;
+	}
+	static const FName MarqueZombie(TEXT("ChellesZombie"));
+	static const FName MarqueEnnemi(TEXT("ChellesEnnemiAuto"));
+	if (Perso->Tags.Contains(MarqueZombie) || Perso->Tags.Contains(MarqueEnnemi))
+	{
+		return true;
+	}
+	// Les Blueprints d'ennemis FPS_Game (et leurs enfants) sont ranges dans Blueprints/Bonus/AI
+	for (const UClass* C = Perso->GetClass(); C; C = C->GetSuperClass())
+	{
+		if (C->GetPathName().Contains(TEXT("/FPS_Game/Blueprints/Bonus/AI/")))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+bool APouvoirsChelles::EstMort(AActor* Acteur)
+{
+	if (!IsValid(Acteur) || Acteur->IsPendingKillPending() || Acteur->Tags.Contains(MarqueMortXP))
+	{
+		return true;
+	}
+	bool bMort = false;
+	if (LireBooleenXP(Acteur, { TEXT("isDead"), TEXT("IsDead"), TEXT("bIsDead"), TEXT("Dead") }, bMort) && bMort)
+	{
+		return true;
+	}
+	// Les plugins Zombies / Ennemis (et beaucoup de Blueprints) donnent une duree de vie au corps qui tombe
+	return Acteur->GetLifeSpan() > 0.f;
+}
+
+void APouvoirsChelles::SuivreEnnemis()
+{
+	UWorld* W = GetWorld();
+	if (!W)
+	{
+		return;
+	}
+	for (TActorIterator<ACharacter> It(W); It; ++It)
+	{
+		ACharacter* E = *It;
+		if (!IsValid(E) || E->Tags.Contains(MarqueSuiviXP) || !EstEnnemi(E) || EstMort(E))
+		{
+			continue;
+		}
+		E->Tags.AddUnique(MarqueSuiviXP);
+		E->OnTakeAnyDamage.AddUniqueDynamic(this, &APouvoirsChelles::EnnemiBlesse);
+	}
+}
+
+void APouvoirsChelles::EnnemiBlesse(AActor* Touche, float Degats, const UDamageType* TypeDegats, AController* Auteur, AActor* Causeur)
+{
+	if (!Touche || Degats <= 0.f || Touche->Tags.Contains(MarqueMortXP))
+	{
+		return;
+	}
+	// Qui a tire ? (meme logique que les plugins Zombies et Ennemis)
+	AController* Tireur = Auteur;
+	if (!Tireur && Causeur)
+	{
+		Tireur = Causeur->GetInstigatorController();
+		if (!Tireur)
+		{
+			if (APawn* PionCauseur = Cast<APawn>(Causeur->GetOwner()))
+			{
+				Tireur = PionCauseur->GetController();
+			}
+		}
+	}
+	if (!Tireur || !Tireur->IsPlayerController())
+	{
+		return; // un ennemi qui en touche un autre, un baril, le feu... : pas d'XP
+	}
+	UWorld* W = GetWorld();
+	const float Maintenant = W ? W->GetTimeSeconds() : 0.f;
+
+	FCibleXP& Cible = CiblesTouchees.FindOrAdd(Touche);
+	Cible.Tireur = Tireur;
+	Cible.Heure = Maintenant;
+
+	// Le coup qui tue : l'ennemi est deja marque mort pendant ce meme appel (plugins Zombies / Ennemis)
+	if (EstMort(Touche))
+	{
+		VerifierMorts(Maintenant);
+		return;
+	}
+
+	// Petite XP par coup, au plus 4 fois par seconde (une rafale ne rapporte pas une fortune)
+	float& Dernier = DernierXPTouche.FindOrAdd(Tireur);
+	if (Maintenant - Dernier >= 0.25f)
+	{
+		Dernier = Maintenant;
+		EnvoyerXPCombat(Tireur, XPParTouche, false);
+	}
+}
+
+void APouvoirsChelles::VerifierMorts(float Maintenant)
+{
+	for (auto It = CiblesTouchees.CreateIterator(); It; ++It)
+	{
+		AActor* E = It.Key().Get();
+		const FCibleXP& C = It.Value();
+		if (EstMort(E))
+		{
+			// Tue (ou disparu) peu apres un coup d'un joueur : il gagne l'elimination
+			if (Maintenant - C.Heure <= 4.f && C.Tireur.IsValid())
+			{
+				EnvoyerXPCombat(C.Tireur.Get(), XPParEnnemiTue, true);
+			}
+			if (IsValid(E))
+			{
+				E->Tags.AddUnique(MarqueMortXP);
+				E->OnTakeAnyDamage.RemoveDynamic(this, &APouvoirsChelles::EnnemiBlesse);
+			}
+			It.RemoveCurrent();
+		}
+		else if (Maintenant - C.Heure > 60.f)
+		{
+			It.RemoveCurrent(); // touche il y a longtemps et toujours vivant : on oublie
+		}
+	}
+	for (auto It = DernierXPTouche.CreateIterator(); It; ++It)
+	{
+		if (!It.Key().IsValid())
+		{
+			It.RemoveCurrent();
+		}
+	}
+}
+
+void APouvoirsChelles::EnvoyerXPCombat(AController* Tireur, int32 Quantite, bool bTue)
+{
+	APlayerController* PC = Cast<APlayerController>(Tireur);
+	if (!PC || Quantite <= 0)
+	{
+		return;
+	}
+	if (PC->IsLocalController())
+	{
+		GagnerXPCombat(Quantite, bTue); // solo ou joueur qui heberge
+		return;
+	}
+	// Joueur distant : son XP est sauvegardee sur son PC, on la lui envoie par son relais
+	for (TActorIterator<APouvoirsRelais> It(GetWorld()); It; ++It)
+	{
+		if (It->GetOwner() == PC)
+		{
+			It->ClientXPCombat(Quantite, bTue);
+			return;
+		}
+	}
+}
+
+void APouvoirsChelles::GagnerXPCombat(int32 Quantite, bool bTue)
+{
+	if (!bCharge || Quantite <= 0)
+	{
+		return;
+	}
+	XPCombatEnAttente += Quantite;
+	if (bTue)
+	{
+		// Elimination : tout de suite, avec un message
+		const int32 Total = XPCombatEnAttente;
+		XPCombatEnAttente = 0;
+		DonnerXP(Total, false);
+		Message(FString::Printf(TEXT("+%d XP : ennemi éliminé !"), Total));
+		if (UWorld* W = GetWorld())
+		{
+			ProchainBilanCombat = W->GetRealTimeSeconds() + 2.f; // le message reste lisible
+		}
+	}
+	// Sinon les coups sont cumules et comptes toutes les 2 s (voir Tick) : pas une sauvegarde par balle
 }
 
 void APouvoirsChelles::AjouterXPTest(int32 Quantite)
@@ -291,6 +540,7 @@ void APouvoirsChelles::Changer()
 		{
 			Selection = Suivant;
 			Message(FString::Printf(TEXT("%s : %s"), Pouvoir(Selection).Nom, Pouvoir(Selection).Aide));
+			Sauvegarder(); // le pouvoir choisi est retrouve a la prochaine partie
 			return;
 		}
 	}
@@ -300,7 +550,16 @@ void APouvoirsChelles::Changer()
 
 void APouvoirsChelles::Utiliser()
 {
-	if (!EnJeu())
+	if (!PermisPourPerso(Selection, Reglages().PouvoirPerso))
+	{
+		Selection = Reglages().PouvoirPerso; // pouvoir garde d'une ancienne partie : on prend celui du perso
+	}
+	Demander(Selection);
+}
+
+void APouvoirsChelles::Demander(int32 Quel)
+{
+	if (!EnJeu() || Quel < 0 || Quel >= NombrePouvoirs)
 	{
 		return;
 	}
@@ -311,18 +570,24 @@ void APouvoirsChelles::Utiliser()
 		Message(TEXT("Les pouvoirs se pr\u00E9parent, r\u00E9essaie dans une seconde."));
 		return;
 	}
-	const FInfoPouvoir& P = Pouvoir(Selection);
-	if (!EstDebloque(Selection, XPLocale))
+	const FInfoPouvoir& P = Pouvoir(Quel);
+	if (!EstDebloque(Quel, XPLocale))
 	{
 		Message(FString::Printf(TEXT("%s s'ouvre au niveau %d, dans %s de jeu."), P.Nom, P.Niveau,
 			*TempsDeJeuAvant(Paliers()[P.Niveau - 1].XP, XPLocale)));
 		return;
 	}
-	if (R->EffetActif(Selection) && Selection != Cameleon)
+	if (Quel == Envol && R->EffetActif(Envol))
+	{
+		// 2026-11-22 : J pendant le vol = atterrir (le vol peut etre sans limite)
+		R->ServeurFinEnvol();
+		return;
+	}
+	if (R->EffetActif(Quel) && Quel != Cameleon)
 	{
 		return;
 	}
-	const float Attente = R->RestantRecharge(Selection);
+	const float Attente = R->RestantRecharge(Quel);
 	if (Attente > 0.f)
 	{
 		Message(FString::Printf(TEXT("%s se recharge : encore %d s"), P.Nom, FMath::CeilToInt(Attente)));
@@ -335,7 +600,212 @@ void APouvoirsChelles::Utiliser()
 	FVector Origine;
 	FRotator Visee;
 	PC->GetPlayerViewPoint(Origine, Visee);
-	R->ServeurPouvoir(uint8(Selection), Origine, Visee);
+	R->ServeurPouvoir(uint8(Quel), Origine, Visee);
+}
+
+// ---------------------------------------------------------------------------
+// Tout le monde vole (2026-11-22, demande MERIDJA) : sauter puis ESPACE en l'air = ENVOL.
+// Le soldat garde ses armes en volant. Spider-Male / Spider-Femelle / PANTERA gardent leur
+// propre vol (plugin ChellesRoue) : on ne touche pas a ces personnages-la.
+// ---------------------------------------------------------------------------
+
+void APouvoirsChelles::ChargerReglages()
+{
+	FReglagesPouvoirs& Reg = Reglages();
+	Reg = FReglagesPouvoirs(); // valeurs par defaut si le fichier manque
+	const FString Chemin = FPaths::Combine(FPaths::ProjectPluginsDir(), TEXT("ChellesPouvoirs"), TEXT("Pouvoirs.txt"));
+	TArray<FString> Lignes;
+	if (!FFileHelper::LoadFileToStringArray(Lignes, *Chemin))
+	{
+		UE_LOG(LogTemp, Log, TEXT("[Pouvoirs] %s absent : tous les pouvoirs et le vol pour tous (reglages par defaut)."), *Chemin);
+		return;
+	}
+	auto Oui = [](const FString& V)
+	{
+		return V.Equals(TEXT("Oui"), ESearchCase::IgnoreCase) || V.Equals(TEXT("True"), ESearchCase::IgnoreCase) || V == TEXT("1");
+	};
+	for (const FString& Brute : Lignes)
+	{
+		const FString Ligne = Brute.TrimStartAndEnd();
+		FString Cle, Valeur;
+		if (Ligne.IsEmpty() || Ligne.StartsWith(TEXT("#")) || !Ligne.Split(TEXT("="), &Cle, &Valeur))
+		{
+			continue;
+		}
+		Cle.TrimStartAndEndInline();
+		Valeur.TrimStartAndEndInline();
+		if (Cle.Equals(TEXT("TousLesPouvoirs"), ESearchCase::IgnoreCase))
+		{
+			Reg.bTousLesPouvoirs = Oui(Valeur);
+		}
+		else if (Cle.Equals(TEXT("VolPourTous"), ESearchCase::IgnoreCase))
+		{
+			Reg.bVolPourTous = Oui(Valeur);
+		}
+		else if (Cle.Equals(TEXT("DureeVol"), ESearchCase::IgnoreCase))
+		{
+			Reg.DureeEnvol = FMath::Max(0.f, FCString::Atof(*Valeur));
+		}
+		else if (Cle.Equals(TEXT("RechargeVol"), ESearchCase::IgnoreCase))
+		{
+			Reg.RechargeEnvol = FMath::Max(0.f, FCString::Atof(*Valeur));
+		}
+		else if (Cle.Equals(TEXT("UnPouvoirParPerso"), ESearchCase::IgnoreCase))
+		{
+			Reg.bUnPouvoirParPerso = Oui(Valeur);
+		}
+		else if (Cle.Equals(TEXT("Lassos"), ESearchCase::IgnoreCase))
+		{
+			// 01/12/2026 : Lassos=Venusia;Autre  (mot cherche dans le nom du corps) ou Lassos=Aucun
+			Reg.Lassos.Reset();
+			TArray<FString> Noms;
+			Valeur.ParseIntoArray(Noms, TEXT(";"), true);
+			for (FString& N : Noms)
+			{
+				N.TrimStartAndEndInline();
+				if (!N.IsEmpty() && !N.Equals(TEXT("Aucune"), ESearchCase::IgnoreCase) && !N.Equals(TEXT("Aucun"), ESearchCase::IgnoreCase))
+				{
+					Reg.Lassos.Add(N);
+				}
+			}
+		}
+		else if (Cle.Equals(TEXT("PoingsDeFeu"), ESearchCase::IgnoreCase))
+		{
+			// 01/12/2026 : PoingsDeFeu=Viper;Autre  (mot cherche dans le nom du corps) ou PoingsDeFeu=Aucun
+			Reg.PoingsDeFeu.Reset();
+			TArray<FString> Noms;
+			Valeur.ParseIntoArray(Noms, TEXT(";"), true);
+			for (FString& N : Noms)
+			{
+				N.TrimStartAndEndInline();
+				if (!N.IsEmpty() && !N.Equals(TEXT("Aucune"), ESearchCase::IgnoreCase) && !N.Equals(TEXT("Aucun"), ESearchCase::IgnoreCase))
+				{
+					Reg.PoingsDeFeu.Add(N);
+				}
+			}
+		}
+		// 03/12/2026 : HULKIN' (fonction COLOSSE)
+		else if (Cle.Equals(TEXT("ColosseVitesse"), ESearchCase::IgnoreCase))
+		{
+			Reg.ColosseVitesse = FMath::Clamp(FCString::Atof(*Valeur), 1.f, 10.f);
+		}
+		else if (Cle.Equals(TEXT("ColosseSaut"), ESearchCase::IgnoreCase))
+		{
+			Reg.ColosseSaut = FMath::Clamp(FCString::Atof(*Valeur), 1.f, 10.f);
+		}
+		else if (Cle.Equals(TEXT("ColosseTaille"), ESearchCase::IgnoreCase))
+		{
+			Reg.ColosseTaille = FMath::Clamp(FCString::Atof(*Valeur), 1.f, 6.f);
+		}
+		else if (Cle.Equals(TEXT("ColosseForce"), ESearchCase::IgnoreCase))
+		{
+			Reg.ColosseForce = FMath::Clamp(FCString::Atof(*Valeur), 1.f, 6.f);
+		}
+		else if (Cle.Equals(TEXT("ColosseDuree"), ESearchCase::IgnoreCase))
+		{
+			Reg.ColosseDuree = FMath::Clamp(FCString::Atof(*Valeur), 5.f, 1800.f);
+		}
+		else if (Cle.Equals(TEXT("Capes"), ESearchCase::IgnoreCase))
+		{
+			// 01/12/2026 : Capes=Valeria;Autre  (mot cherche dans le nom du corps) ou Capes=Aucune
+			Reg.Capes.Reset();
+			TArray<FString> Noms;
+			Valeur.ParseIntoArray(Noms, TEXT(";"), true);
+			for (FString& N : Noms)
+			{
+				N.TrimStartAndEndInline();
+				if (!N.IsEmpty() && !N.Equals(TEXT("Aucune"), ESearchCase::IgnoreCase) && !N.Equals(TEXT("Aucun"), ESearchCase::IgnoreCase))
+				{
+					Reg.Capes.Add(N);
+				}
+			}
+		}
+	}
+	UE_LOG(LogTemp, Log, TEXT("[Pouvoirs] Reglages : TousLesPouvoirs=%d VolPourTous=%d DureeVol=%.0f RechargeVol=%.0f UnPouvoirParPerso=%d"),
+		Reg.bTousLesPouvoirs, Reg.bVolPourTous, Reg.DureeEnvol, Reg.RechargeEnvol, Reg.bUnPouvoirParPerso);
+}
+
+bool APouvoirsChelles::AUnVolAPart(APawn* Pion)
+{
+	if (!Pion)
+	{
+		return true;
+	}
+	// Soldat habille en Spider-Male / Spider-Femelle / PANTERA par la roue : ESPACE en l'air = leur vol a eux
+	if (Pion->Tags.Contains(FName(TEXT("ChellesSansHabillage"))))
+	{
+		return true;
+	}
+	// Personnage du pack SuperheroFlight (le volant de Spider-Male...) : il vole deja tout seul.
+	// 06/12/2026 : seulement le composant d'origine (BP_Player / BP_SpiderMan_Vol, nomme SuperheroFlightComponent).
+	// Celui que le plugin ChellesVolHeros ajoute a tout le monde pendant le vol ne bloque pas l'ENVOL.
+	for (UActorComponent* C : Pion->GetComponents())
+	{
+		if (C && C->GetFName() == FName(TEXT("SuperheroFlightComponent")) && C->GetClass()->GetName().Contains(TEXT("SuperheroFlight")))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
+void APouvoirsChelles::SuivreVolPourTous(float DeltaSeconds)
+{
+	APlayerController* PC = GetPC();
+	ACharacter* Perso = PC ? Cast<ACharacter>(PC->GetPawn()) : nullptr;
+	APouvoirsRelais* R = MonRelais();
+	UCharacterMovementComponent* Mouvement = Perso ? Perso->GetCharacterMovement() : nullptr;
+	if (!Mouvement || !R || !EnJeu())
+	{
+		TempsAuSol = 0.f;
+		return;
+	}
+
+	if (R->EffetActif(Envol))
+	{
+		// En vol : on se pose en descendant (CTRL / C) jusqu'a toucher le sol
+		const bool bDescend = PC->IsInputKeyDown(EKeys::LeftControl) || PC->IsInputKeyDown(EKeys::C) || PC->IsInputKeyDown(EKeys::Gamepad_FaceButton_Right);
+		bool bSolProche = false;
+		if (bDescend && Perso->GetCapsuleComponent())
+		{
+			const float DemiHauteur = Perso->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+			const FVector Pieds = Perso->GetActorLocation();
+			FHitResult Sol;
+			FCollisionQueryParams Requete(SCENE_QUERY_STAT(AtterrirChelles), false, Perso);
+			bSolProche = GetWorld()->LineTraceSingleByChannel(Sol, Pieds, Pieds - FVector(0.f, 0.f, DemiHauteur + 40.f), ECC_Visibility, Requete);
+		}
+		TempsAuSol = bSolProche ? TempsAuSol + DeltaSeconds : 0.f;
+		if (TempsAuSol >= 0.15f)
+		{
+			TempsAuSol = 0.f;
+			R->ServeurFinEnvol();
+		}
+		return;
+	}
+	TempsAuSol = 0.f;
+
+	if (!Reglages().bVolPourTous || !PC->WasInputKeyJustPressed(EKeys::SpaceBar))
+	{
+		return;
+	}
+	// ESPACE au sol = le saut normal. ESPACE en l'air (apres un saut ou une chute) = s'envoler.
+	if (!Mouvement->IsFalling() || AUnVolAPart(Perso))
+	{
+		return;
+	}
+	Demander(Envol);
+}
+
+void APouvoirsChelles::FinirEnvol(APouvoirsRelais* Relais)
+{
+	if (!Relais || !Relais->EffetActif(Envol))
+	{
+		return;
+	}
+	const float Maintenant = Relais->Maintenant();
+	Relais->FinEffet[Envol] = Maintenant;
+	Relais->FinRecharge[Envol] = Maintenant + Pouvoir(Envol).Recharge;
+	Relais->ForceNetUpdate();
 }
 
 // ---------------------------------------------------------------------------
@@ -381,12 +851,17 @@ void APouvoirsChelles::GererRelais()
 		APawn* Actuel = PC->GetPawn();
 		if (R->Pion != Actuel)
 		{
+			FinirEnvol(R); // nouveau personnage (roue, mort, vehicule) : il ne s'envole pas tout seul
 			R->Pion = Actuel;
 			R->ForceNetUpdate();
 		}
 		if (R->CibleGel && !R->EffetActif(Gel))
 		{
 			R->CibleGel = nullptr;
+		}
+		if (R->CibleLasso && !R->EffetActif(Lasso))
+		{
+			R->CibleLasso = nullptr; // 01/12/2026 : fin de la paralysie du LASSO ELECTRIQUE
 		}
 	}
 	for (FConstPlayerControllerIterator It = W->GetPlayerControllerIterator(); It; ++It)
@@ -510,7 +985,7 @@ bool APouvoirsChelles::ServeurCameleon(APouvoirsRelais* Relais, APawn* Pion)
 	}
 	Relais->IndexDeguisement = Choix + 1;
 	Relais->Deguisement = Liste[Choix];
-	Relais->ClientAvis(FString::Printf(TEXT("CAM\u00C9L\u00C9ON : te voil\u00E0 en %s  (J = redevenir toi)"),
+	Relais->ClientAvis(FString::Printf(TEXT("CAM\u00C9L\u00C9ON : te voil\u00E0 en %s  (P = redevenir toi)"),
 		*FPackageName::ObjectPathToObjectName(Relais->Deguisement)));
 	return true;
 }
@@ -528,7 +1003,12 @@ void APouvoirsChelles::ExecuterServeur(APouvoirsRelais* Relais, int32 Quel, FVec
 		return;
 	}
 	const FInfoPouvoir& P = Pouvoir(Quel);
-	if (!EstDebloque(Quel, Relais->XP))
+	if (!PermisPourPerso(Quel, Relais->PouvoirPerso == 255 ? -1 : int32(Relais->PouvoirPerso)))
+	{
+		Relais->ClientAvis(FString::Printf(TEXT("%s n'est pas le pouvoir de ce personnage."), P.Nom));
+		return;
+	}
+	if (!EstDebloqueXP(Quel, Relais->XP))
 	{
 		Relais->ClientAvis(FString::Printf(TEXT("%s pas encore d\u00E9bloqu\u00E9 (niveau %d)."), P.Nom, P.Niveau));
 		return;
@@ -558,6 +1038,12 @@ void APouvoirsChelles::ExecuterServeur(APouvoirsRelais* Relais, int32 Quel, FVec
 
 	case BouleDeFeu:
 	{
+		if (FPoingsDeFeuChelles::APoingsDeFeu(Pion))
+		{
+			// 01/12/2026 : VIPER lance ses boules de feu avec ses POINGS (droit puis gauche)
+			FPoingsDeFeuChelles::Lancer(Pion, Origine, Direction, PvpActif());
+			break;
+		}
 		FActorSpawnParameters Params;
 		Params.Owner = Pion;
 		Params.Instigator = Pion;
@@ -603,6 +1089,49 @@ void APouvoirsChelles::ExecuterServeur(APouvoirsRelais* Relais, int32 Quel, FVec
 				if (It->GetOwner() == Victime)
 				{
 					It->ClientAvis(FString::Printf(TEXT("%s t'a gel\u00E9 !"),
+						PC->PlayerState ? *PC->PlayerState->GetPlayerName() : TEXT("Un joueur")));
+				}
+			}
+		}
+		break;
+	}
+
+	case Laser:
+		// 01/12/2026 : LASER DES YEUX (VALERIA) - degats faits ici sur le serveur, rayons vus par tous
+		if (!ALaserYeuxChelles::Tirer(Pion, Origine, Direction, PvpActif()))
+		{
+			return;
+		}
+		break;
+
+	case Lasso:
+	{
+		// 01/12/2026 : LASSO ELECTRIQUE (VENUSIA) - la cible attrapee est paralysee comme avec le GEL
+		APawn* Cible = ViserCible(Pion, Origine, Direction);
+		if (Cible && Cible->IsPlayerControlled() && !PvpActif())
+		{
+			Relais->ClientAvis(TEXT("LASSO : le PVP est coup\u00E9 dans cette partie, impossible d'attraper un joueur."));
+			return;
+		}
+		ALassoChelles::Lancer(Pion, Cible, Origine, Direction, P.Duree);
+		if (!Cible)
+		{
+			// Rate : la corde part et revient, petite attente seulement
+			Relais->CibleLasso = nullptr;
+			Relais->FinEffet[Quel] = Maintenant + 0.8f;
+			Relais->FinRecharge[Quel] = Maintenant + 1.5f;
+			Relais->ForceNetUpdate();
+			Relais->ClientAvis(TEXT("LASSO rat\u00E9 : vise un ennemi ou un passant (30 m maximum)."));
+			return;
+		}
+		Relais->CibleLasso = Cible;
+		if (APlayerController* Victime = Cast<APlayerController>(Cible->GetController()))
+		{
+			for (TActorIterator<APouvoirsRelais> It(GetWorld()); It; ++It)
+			{
+				if (It->GetOwner() == Victime)
+				{
+					It->ClientAvis(FString::Printf(TEXT("%s t'a attrap\u00E9 avec son lasso \u00E9lectrique : paralys\u00E9 !"),
 						PC->PlayerState ? *PC->PlayerState->GetPlayerName() : TEXT("Un joueur")));
 				}
 			}
@@ -767,6 +1296,7 @@ void APouvoirsChelles::AppliquerEffets(float DeltaSeconds)
 
 	TSet<APawn*> DoiventVoler;
 	TSet<APawn*> DoiventGeler;
+	TSet<APawn*> Paralyses; // 01/12/2026 : ceux du LASSO (lumiere violette au lieu de bleue)
 	TSet<UPrimitiveComponent*> ACacher;
 	TSet<APawn*> Deguisables;
 	float Heure = 0.f;
@@ -789,6 +1319,15 @@ void APouvoirsChelles::AppliquerEffets(float DeltaSeconds)
 			if (APawn* Cible = Cast<APawn>(R->CibleGel))
 			{
 				DoiventGeler.Add(Cible);
+			}
+		}
+		if (R->EffetActif(Lasso))
+		{
+			// 01/12/2026 : attrape par le LASSO ELECTRIQUE = paralyse (meme blocage que le GEL)
+			if (APawn* Cible = Cast<APawn>(R->CibleLasso))
+			{
+				DoiventGeler.Add(Cible);
+				Paralyses.Add(Cible);
 			}
 		}
 		if (!Pion)
@@ -915,7 +1454,7 @@ void APouvoirsChelles::AppliquerEffets(float DeltaSeconds)
 			UPointLightComponent* Lumiere = NewObject<UPointLightComponent>(Cible, MakeUniqueObjectName(Cible, UPointLightComponent::StaticClass(), TEXT("ChellesGel")));
 			Lumiere->SetupAttachment(Cible->GetRootComponent());
 			Lumiere->SetIntensity(5000.f);
-			Lumiere->SetLightColor(FLinearColor(0.45f, 0.75f, 1.f));
+			Lumiere->SetLightColor(Paralyses.Contains(Cible) ? FLinearColor(0.6f, 0.3f, 1.f) : FLinearColor(0.45f, 0.75f, 1.f));
 			Lumiere->SetAttenuationRadius(320.f);
 			Lumiere->SetCastShadows(false);
 			Lumiere->RegisterComponent();
@@ -1050,6 +1589,10 @@ void APouvoirsChelles::MajHud()
 			{
 				E.MoiGele = FMath::Max(E.MoiGele, It->RestantEffet(Gel));
 			}
+			if (It->CibleLasso == MonPion)
+			{
+				E.MoiGele = FMath::Max(E.MoiGele, It->RestantEffet(Lasso)); // 01/12/2026 : paralyse par le lasso
+			}
 		}
 	}
 }
@@ -1083,6 +1626,30 @@ void APouvoirsChelles::Tick(float DeltaSeconds)
 		GererRelais();
 	}
 
+	// XP de combat : le serveur suit les ennemis (nouveaux chaque seconde) et regarde qui est mort
+	if (EstServeur())
+	{
+		if (Horloge >= ProchainSuivi)
+		{
+			ProchainSuivi = Horloge + 1.f;
+			SuivreEnnemis();
+		}
+		if (Horloge >= ProchaineVerif && CiblesTouchees.Num() > 0)
+		{
+			ProchaineVerif = Horloge + 0.2f;
+			VerifierMorts(W->GetTimeSeconds());
+		}
+	}
+	// Coups qui ont touche : comptes toutes les 2 s
+	if (XPCombatEnAttente > 0 && Horloge >= ProchainBilanCombat)
+	{
+		ProchainBilanCombat = Horloge + 2.f;
+		const int32 Gain = XPCombatEnAttente;
+		XPCombatEnAttente = 0;
+		DonnerXP(Gain, false);
+		Message(FString::Printf(TEXT("+%d XP : ennemi touché"), Gain));
+	}
+
 	if (bCharge && GetPC())
 	{
 		if (EnJeu())
@@ -1097,9 +1664,559 @@ void APouvoirsChelles::Tick(float DeltaSeconds)
 		}
 	}
 
+	if (Horloge >= ProchainPerso)
+	{
+		ProchainPerso = Horloge + 1.f;
+		SuivrePerso(Horloge);
+	}
 	if (!W->IsPaused())
 	{
+		SuivreVolPourTous(DeltaSeconds);
 		AppliquerEffets(DeltaSeconds);
+		SuivreColosse(DeltaSeconds); // 03/12/2026 : HULKIN' grandit / rapetisse (aussi sur le serveur : collisions)
+		if (GetNetMode() != NM_DedicatedServer)
+		{
+			SuivreCapes(DeltaSeconds); // 01/12/2026 : cape noire de VALERIA (rien sur le serveur VPS)
+			ALassoChelles::SuivreLassosPortes(W, DeltaSeconds); // 01/12/2026 : lasso dans la main de VENUSIA
+			FPoingsDeFeuChelles::SuivrePoings(W, DeltaSeconds); // 01/12/2026 : poings en feu de VIPER
+		}
+		if (Horloge >= ProchaineFonction)
+		{
+			ProchaineFonction = Horloge + 0.25f;
+			AppliquerFonctions();
+		}
+		if (EstServeur() && Horloge >= ProchaineRegen)
+		{
+			ProchaineRegen = Horloge + 1.f;
+			Regenerer();
+		}
 	}
 	MajHud();
+}
+
+// ---------------------------------------------------------------------------
+// 24/11/2026 (demande MERIDJA) : on choisit son personnage dans le lobby avant de jouer, et chaque
+// personnage a UN pouvoir (touche P) et UNE fonction (avantage permanent). Tout le monde vole.
+// Le partage se regle dans Plugins\ChellesPouvoirs\Personnages.txt (Bloc-notes, sans recompiler).
+// Le lobby (plugin ChellesMenu) ecrit le nom du personnage dans [ChellesPerso] Nom.
+// ---------------------------------------------------------------------------
+
+namespace
+{
+	FString PersoNormaliser(const FString& Brut)
+	{
+		FString R;
+		for (TCHAR C : Brut.ToUpper())
+		{
+			switch (C)
+			{
+			case 0x00C9: case 0x00C8: case 0x00CA: case 0x00CB: case 0x00E9: case 0x00E8: case 0x00EA: case 0x00EB: C = TEXT('E'); break;
+			case 0x00C0: case 0x00C2: case 0x00C4: case 0x00E0: case 0x00E2: case 0x00E4: C = TEXT('A'); break;
+			case 0x00D4: case 0x00D6: case 0x00F4: case 0x00F6: C = TEXT('O'); break;
+			case 0x00CE: case 0x00CF: case 0x00EE: case 0x00EF: C = TEXT('I'); break;
+			case 0x00D9: case 0x00DB: case 0x00DC: case 0x00F9: case 0x00FB: case 0x00FC: C = TEXT('U'); break;
+			case 0x00C7: case 0x00E7: C = TEXT('C'); break;
+			default: break;
+			}
+			if (FChar::IsAlnum(C))
+			{
+				R.AppendChar(C);
+			}
+		}
+		return R;
+	}
+
+	int32 PersoPouvoirDepuisNom(const FString& Nom)
+	{
+		const FString N = PersoNormaliser(Nom);
+		if (N.Contains(TEXT("LASSO"))) return int32(Lasso); // 01/12/2026 (VENUSIA) : avant ELECTRIQUE/GEL...
+		if (N.Contains(TEXT("LASER")) || N.Contains(TEXT("YEUX"))) return int32(Laser); // 01/12/2026 (VALERIA)
+		if (N.Contains(TEXT("FEU"))) return int32(BouleDeFeu);
+		if (N.Contains(TEXT("VERRE"))) return int32(Verre);
+		if (N.Contains(TEXT("CAMELEON"))) return int32(Cameleon);
+		if (N.Contains(TEXT("GEL")) || N.Contains(TEXT("GLACE"))) return int32(Gel);
+		if (N.Contains(TEXT("ENVOL")) || N.Contains(TEXT("VOL"))) return int32(Envol);
+		return -2; // AUCUN ou inconnu : seulement le vol
+	}
+
+	int32 PersoFonctionDepuisNom(const FString& Nom)
+	{
+		const FString N = PersoNormaliser(Nom);
+		if (N.Contains(TEXT("COLOSSE")) || N.Contains(TEXT("HULK"))) return int32(Colosse); // 03/12/2026 (HULKIN')
+		if (N.Contains(TEXT("VITESSE"))) return int32(Vitesse);
+		if (N.Contains(TEXT("SAUT"))) return int32(SuperSaut);
+		if (N.Contains(TEXT("VOLRAPIDE"))) return int32(VolRapide);
+		if (N.Contains(TEXT("PLANEUR"))) return int32(Planeur);
+		if (N.Contains(TEXT("REGEN"))) return int32(Regeneration);
+		if (N.Contains(TEXT("XP"))) return int32(DoubleXP);
+		return int32(SansFonction);
+	}
+
+	/** Vie du personnage par reflexion (memes noms que ChellesHud). */
+	FNumericProperty* PersoProprieteVie(UObject* Objet, std::initializer_list<const TCHAR*> Noms)
+	{
+		if (!Objet)
+		{
+			return nullptr;
+		}
+		for (const TCHAR* Nom : Noms)
+		{
+			if (FNumericProperty* P = FindFProperty<FNumericProperty>(Objet->GetClass(), FName(Nom)))
+			{
+				return P;
+			}
+		}
+		return nullptr;
+	}
+
+	double PersoLireNombre(UObject* Objet, FNumericProperty* P)
+	{
+		void* Adresse = P->ContainerPtrToValuePtr<void>(Objet);
+		return P->IsFloatingPoint() ? P->GetFloatingPointPropertyValue(Adresse) : double(P->GetSignedIntPropertyValue(Adresse));
+	}
+
+	void PersoEcrireNombre(UObject* Objet, FNumericProperty* P, double Valeur)
+	{
+		void* Adresse = P->ContainerPtrToValuePtr<void>(Objet);
+		if (P->IsFloatingPoint())
+		{
+			P->SetFloatingPointPropertyValue(Adresse, Valeur);
+		}
+		else
+		{
+			P->SetIntPropertyValue(Adresse, int64(FMath::RoundToInt(float(Valeur))));
+		}
+	}
+}
+
+void APouvoirsChelles::LirePersonnages()
+{
+	PersosPouvoirs.Reset();
+	PersoParDefaut = TPair<int32, int32>(int32(BouleDeFeu), int32(VolRapide));
+	auto Ajouter = [this](const TCHAR* Nom, int32 P, int32 F) { PersosPouvoirs.Add(PersoNormaliser(Nom), TPair<int32, int32>(P, F)); };
+	// Partage par defaut (si Personnages.txt manque)
+	Ajouter(TEXT("SOLDAT"), BouleDeFeu, Regeneration);
+	Ajouter(TEXT("SPIDER-MALE"), Gel, SuperSaut);
+	Ajouter(TEXT("SPIDER-FEMELLE"), Verre, Vitesse);
+	Ajouter(TEXT("PANTERA"), Cameleon, Planeur);
+	Ajouter(TEXT("FEMININ"), Gel, Vitesse);
+	Ajouter(TEXT("MASCULIN"), BouleDeFeu, SuperSaut);
+	Ajouter(TEXT("LENA"), Verre, VolRapide);
+	Ajouter(TEXT("SOFIA"), Cameleon, Vitesse);
+	Ajouter(TEXT("LUCIA"), Gel, Planeur);
+	Ajouter(TEXT("VALERIA"), Laser, VolRapide); // 01/12/2026 : laser des yeux + vol rapide
+	Ajouter(TEXT("VENUSIA"), Lasso, VolRapide); // 01/12/2026 : lasso electrique paralysant + vol rapide
+	Ajouter(TEXT("VIPER"), BouleDeFeu, VolRapide); // 01/12/2026 : boules de feu lancees avec les poings + vol rapide
+	Ajouter(TEXT("HULKIN'"), -2, Colosse); // 03/12/2026 : court x2, sauts enormes, geant x3 quand on lui tire dessus
+	Ajouter(TEXT("FLASH ECLAIR"), Gel, Regeneration);
+	Ajouter(TEXT("FLAMME FIRE"), BouleDeFeu, Planeur);
+	Ajouter(TEXT("SUPERPOWERS"), Verre, SuperSaut);
+	Ajouter(TEXT("DYNAMIC COMBAT"), Cameleon, DoubleXP);
+	Ajouter(TEXT("MOTONEIGE"), -2, Vitesse);
+	Ajouter(TEXT("VOITURE"), -2, Vitesse);
+	Ajouter(TEXT("HORSE"), -2, Vitesse);
+	Ajouter(TEXT("CHEVAL"), -2, Vitesse);
+
+	const FString Chemin = FPaths::Combine(FPaths::ProjectPluginsDir(), TEXT("ChellesPouvoirs"), TEXT("Personnages.txt"));
+	TArray<FString> Lignes;
+	if (!FFileHelper::LoadFileToStringArray(Lignes, *Chemin))
+	{
+		UE_LOG(LogTemp, Log, TEXT("[Pouvoirs] %s absent : partage des pouvoirs par defaut."), *Chemin);
+		return;
+	}
+	int32 Lus = 0;
+	for (const FString& Brute : Lignes)
+	{
+		const FString Ligne = Brute.TrimStartAndEnd();
+		FString Nom, Reste, TextePouvoir, TexteFonction;
+		if (Ligne.IsEmpty() || Ligne.StartsWith(TEXT("#")) || !Ligne.Split(TEXT("="), &Nom, &Reste))
+		{
+			continue;
+		}
+		if (!Reste.Split(TEXT("|"), &TextePouvoir, &TexteFonction))
+		{
+			TextePouvoir = Reste;
+		}
+		const TPair<int32, int32> Valeur(PersoPouvoirDepuisNom(TextePouvoir), PersoFonctionDepuisNom(TexteFonction));
+		const FString Cle = PersoNormaliser(Nom);
+		if (Cle.IsEmpty())
+		{
+			continue;
+		}
+		if (Cle == TEXT("DEFAUT"))
+		{
+			PersoParDefaut = Valeur;
+		}
+		else
+		{
+			PersosPouvoirs.Add(Cle, Valeur);
+		}
+		++Lus;
+	}
+	UE_LOG(LogTemp, Log, TEXT("[Pouvoirs] Personnages.txt : %d personnages lus."), Lus);
+}
+
+void APouvoirsChelles::SuivrePerso(float Horloge)
+{
+	FReglagesPouvoirs& Reg = Reglages();
+	if (!Reg.bUnPouvoirParPerso)
+	{
+		Reg.PouvoirPerso = -1;
+		Reg.FonctionPerso = 0;
+		return;
+	}
+	FString Nom = TEXT("SOLDAT");
+	if (GConfig)
+	{
+		FString Lu;
+		if (GConfig->GetString(TEXT("ChellesPerso"), TEXT("Nom"), Lu, GGameUserSettingsIni) && !Lu.TrimStartAndEnd().IsEmpty())
+		{
+			Nom = Lu.TrimStartAndEnd();
+		}
+	}
+	if (Nom != PersoLu)
+	{
+		PersoLu = Nom;
+		const TPair<int32, int32>* Trouve = PersosPouvoirs.Find(PersoNormaliser(Nom));
+		const TPair<int32, int32> Choix = Trouve ? *Trouve : PersoParDefaut;
+		// -2 = aucun pouvoir a part le vol : on garde Envol comme seul pouvoir permis
+		Reg.PouvoirPerso = Choix.Key < 0 ? int32(Envol) : Choix.Key;
+		Reg.FonctionPerso = FMath::Clamp(Choix.Value, 0, int32(NombreFonctions) - 1);
+		Reg.NomPerso = Nom;
+		Selection = Reg.PouvoirPerso;
+		FString Texte = FString::Printf(TEXT("%s : pouvoir %s (P)"), *Nom.ToUpper(), Pouvoir(Reg.PouvoirPerso).Nom);
+		if (Reg.PouvoirPerso == int32(Envol))
+		{
+			Texte = FString::Printf(TEXT("%s : pas de pouvoir spécial"), *Nom.ToUpper());
+		}
+		if (Reg.FonctionPerso != int32(SansFonction))
+		{
+			Texte += FString::Printf(TEXT(" + fonction %s : %s"), NomFonction(Reg.FonctionPerso), AideFonction(Reg.FonctionPerso));
+		}
+		Texte += TEXT(". Tout le monde vole : ESPACE en l'air.");
+		Message(Texte);
+		UE_LOG(LogTemp, Log, TEXT("[Pouvoirs] Personnage %s : pouvoir %d, fonction %d"), *Nom, Reg.PouvoirPerso, Reg.FonctionPerso);
+	}
+	APouvoirsRelais* R = MonRelais();
+	if (R && (R->PouvoirPerso != uint8(Reg.PouvoirPerso) || R->FonctionPerso != uint8(Reg.FonctionPerso)))
+	{
+		if (EstServeur())
+		{
+			R->PouvoirPerso = uint8(Reg.PouvoirPerso);
+			R->FonctionPerso = uint8(Reg.FonctionPerso);
+		}
+		else
+		{
+			R->ServeurPerso(uint8(Reg.PouvoirPerso), uint8(Reg.FonctionPerso));
+		}
+	}
+}
+
+void APouvoirsChelles::AppliquerFonctions()
+{
+	UWorld* W = GetWorld();
+	if (!W)
+	{
+		return;
+	}
+	const APouvoirsRelais* Mien = MonRelais();
+	TSet<APawn*> Vus;
+	for (TActorIterator<APouvoirsRelais> It(W); It; ++It)
+	{
+		APouvoirsRelais* R = *It;
+		APawn* Pion = R->Pion;
+		if (EstServeur())
+		{
+			if (APlayerController* PC = Cast<APlayerController>(R->GetOwner()))
+			{
+				Pion = PC->GetPawn();
+			}
+		}
+		ACharacter* Perso = Cast<ACharacter>(Pion);
+		UCharacterMovementComponent* Mouv = Perso ? Perso->GetCharacterMovement() : nullptr;
+		if (!Mouv)
+		{
+			continue;
+		}
+		Vus.Add(Pion);
+		// Mon propre perso : la valeur locale est a jour tout de suite (le relais suit une seconde apres)
+		uint8 Fonction = (R == Mien) ? uint8(Reglages().FonctionPerso) : R->FonctionPerso;
+		if (!Reglages().bUnPouvoirParPerso)
+		{
+			Fonction = 0;
+		}
+		FSuiviFonction& S = SuivisFonction.FindOrAdd(TWeakObjectPtr<APawn>(Pion));
+		auto Proche = [](float A, float B) { return FMath::Abs(A - B) <= FMath::Max(1.f, FMath::Abs(B) * 0.01f); };
+		// Annule l'ancienne fonction quand le perso en change
+		if (S.Fonction != Fonction)
+		{
+			if (S.Marche > 0.f && Proche(Mouv->MaxWalkSpeed, S.Marche)) Mouv->MaxWalkSpeed /= S.FMarche;
+			if (S.Saut > 0.f && Proche(Mouv->JumpZVelocity, S.Saut)) Mouv->JumpZVelocity /= S.FSaut;
+			if (S.Accel > 0.f && Proche(Mouv->MaxAcceleration, S.Accel)) Mouv->MaxAcceleration /= S.FAccel;
+			if (S.Vol > 0.f && Proche(Mouv->MaxFlySpeed, S.Vol)) Mouv->MaxFlySpeed /= 2.f;
+			if (S.Gravite > 0.f && Proche(Mouv->GravityScale, S.Gravite)) Mouv->GravityScale /= 0.5f;
+			S = FSuiviFonction();
+			S.Fonction = Fonction;
+		}
+		// Applique (ou re-applique si un autre plugin a remis la valeur de base)
+		auto Suivre = [&Proche](float& Valeur, float& Ecrit, float Facteur)
+		{
+			if (Ecrit < 0.f || !Proche(Valeur, Ecrit))
+			{
+				Valeur *= Facteur;
+				Ecrit = Valeur;
+			}
+		};
+		switch (Fonction)
+		{
+		case Vitesse: Suivre(Mouv->MaxWalkSpeed, S.Marche, 1.5f); break;
+		case SuperSaut: Suivre(Mouv->JumpZVelocity, S.Saut, 1.8f); break;
+		case VolRapide: Suivre(Mouv->MaxFlySpeed, S.Vol, 2.f); break;
+		case Planeur:
+			Suivre(Mouv->GravityScale, S.Gravite, 0.5f);
+			Mouv->AirControl = FMath::Max(Mouv->AirControl, 0.8f);
+			break;
+		case Colosse:
+		{
+			// 03/12/2026 : HULKIN' : course x2 et sauts enormes ; en colere (touche par un tir) tout est x3
+			const FReglagesPouvoirs& Reg = Reglages();
+			const float Force = EnColere(R) ? Reg.ColosseForce : 1.f;
+			// Facteur qui peut changer : on retire l'ancien avant de poser le nouveau
+			auto SuivreFacteur = [&Proche](float& Valeur, float& Ecrit, float& FacteurEcrit, float Facteur)
+			{
+				if (Ecrit >= 0.f && Proche(Valeur, Ecrit))
+				{
+					if (!FMath::IsNearlyEqual(FacteurEcrit, Facteur))
+					{
+						Valeur = Valeur / FacteurEcrit * Facteur;
+						Ecrit = Valeur;
+						FacteurEcrit = Facteur;
+					}
+					return;
+				}
+				Valeur *= Facteur; // 1re fois, ou un autre plugin a remis la valeur de base
+				Ecrit = Valeur;
+				FacteurEcrit = Facteur;
+			};
+			SuivreFacteur(Mouv->MaxWalkSpeed, S.Marche, S.FMarche, Reg.ColosseVitesse * Force);
+			SuivreFacteur(Mouv->MaxAcceleration, S.Accel, S.FAccel, Reg.ColosseVitesse * Force);
+			SuivreFacteur(Mouv->JumpZVelocity, S.Saut, S.FSaut, Reg.ColosseSaut * Force);
+			if (EstServeur())
+			{
+				// On lui tire dessus = il prend des degats (evenement) ou sa vie baisse (persos dont la vie est geree a part)
+				if (!ColossesEcoutes.Contains(TWeakObjectPtr<APawn>(Pion)))
+				{
+					Pion->OnTakeAnyDamage.AddUniqueDynamic(this, &APouvoirsChelles::ColosseBlesse);
+					ColossesEcoutes.Add(TWeakObjectPtr<APawn>(Pion));
+				}
+				if (FNumericProperty* Vie = PersoProprieteVie(Pion, { TEXT("HealthCurrent"), TEXT("Health"), TEXT("CurrentHealth"), TEXT("Vie") }))
+				{
+					const float V = float(PersoLireNombre(Pion, Vie));
+					if (S.VieAvant >= 0.f && V > 0.f && V < S.VieAvant - 0.01f)
+					{
+						DeclencherColere(R);
+					}
+					S.VieAvant = V;
+				}
+			}
+			break;
+		}
+		default: break;
+		}
+	}
+	for (auto It = ColossesEcoutes.CreateIterator(); It; ++It)
+	{
+		if (!It->IsValid())
+		{
+			It.RemoveCurrent();
+		}
+	}
+	for (auto It = SuivisFonction.CreateIterator(); It; ++It)
+	{
+		if (!It.Key().IsValid() || !Vus.Contains(It.Key().Get()))
+		{
+			It.RemoveCurrent();
+		}
+	}
+}
+
+// ---------------------------------------------------------------------------
+// 03/12/2026 : HULKIN' (fonction COLOSSE, perso vert du pack Action_Male_and_Female).
+// Il court 2 fois plus vite et saute tres haut. Si on lui tire dessus, il devient 3 fois plus grand
+// et sa vitesse et ses sauts sont multiplies par 3 pendant 2 minutes (reglages : Pouvoirs.txt, Colosse...).
+// Le serveur decide de la colere (FinColere, copiee chez tous), chaque machine fait grandir le perso.
+// ---------------------------------------------------------------------------
+uint8 APouvoirsChelles::FonctionDe(const APouvoirsRelais* Relais) const
+{
+	if (!Relais || !Reglages().bUnPouvoirParPerso)
+	{
+		return 0;
+	}
+	return (Relais == MonRelais()) ? uint8(Reglages().FonctionPerso) : Relais->FonctionPerso;
+}
+
+APawn* APouvoirsChelles::PionDe(const APouvoirsRelais* Relais) const
+{
+	if (!Relais)
+	{
+		return nullptr;
+	}
+	if (EstServeur())
+	{
+		if (const APlayerController* PC = Cast<APlayerController>(Relais->GetOwner()))
+		{
+			return PC->GetPawn();
+		}
+	}
+	return Relais->Pion;
+}
+
+bool APouvoirsChelles::EnColere(const APouvoirsRelais* Relais) const
+{
+	return Relais && Relais->FinColere > 0.f && Relais->Maintenant() < Relais->FinColere;
+}
+
+void APouvoirsChelles::DeclencherColere(APouvoirsRelais* Relais)
+{
+	if (!Relais || !EstServeur() || FonctionDe(Relais) != uint8(Colosse) || EnColere(Relais))
+	{
+		return; // deja en colere : les 2 minutes ne sont pas rallongees
+	}
+	Relais->FinColere = Relais->Maintenant() + Reglages().ColosseDuree;
+	Relais->ForceNetUpdate();
+	UE_LOG(LogTemp, Log, TEXT("[Pouvoirs] HULKIN' en colere (%s) pour %.0f s."), *GetNameSafe(PionDe(Relais)), Reglages().ColosseDuree);
+}
+
+void APouvoirsChelles::ColosseBlesse(AActor* Touche, float Degats, const UDamageType* TypeDegats, AController* Auteur, AActor* Causeur)
+{
+	UWorld* W = GetWorld();
+	if (!W || !EstServeur() || Degats <= 0.f || !Touche)
+	{
+		return;
+	}
+	for (TActorIterator<APouvoirsRelais> It(W); It; ++It)
+	{
+		if (PionDe(*It) == Touche)
+		{
+			DeclencherColere(*It);
+			return;
+		}
+	}
+}
+
+void APouvoirsChelles::SuivreColosse(float DeltaSeconds)
+{
+	UWorld* W = GetWorld();
+	if (!W)
+	{
+		return;
+	}
+	const FReglagesPouvoirs& Reg = Reglages();
+	const APouvoirsRelais* Mien = MonRelais();
+	for (TActorIterator<APouvoirsRelais> It(W); It; ++It)
+	{
+		APouvoirsRelais* R = *It;
+		APawn* Pion = PionDe(R);
+		if (!Pion)
+		{
+			continue;
+		}
+		const bool bColosse = FonctionDe(R) == uint8(Colosse);
+		const bool bColere = bColosse && EnColere(R);
+
+		// Messages pour le joueur qui joue HULKIN'
+		if (R == Mien)
+		{
+			if (bColere != bMaColere)
+			{
+				bMaColere = bColere;
+				bMaColereFinProche = false;
+				Message(bColere
+					? FString::Printf(TEXT("HULKIN' EST EN COLÈRE ! 3 fois plus grand, 3 fois plus rapide, sauts 3 fois plus forts pendant %d s."), FMath::RoundToInt(Reg.ColosseDuree))
+					: FString(TEXT("HULKIN' se calme et reprend sa taille.")));
+			}
+			else if (bColere && !bMaColereFinProche && R->FinColere - R->Maintenant() <= 10.f)
+			{
+				bMaColereFinProche = true;
+				Message(TEXT("HULKIN' : encore 10 secondes de colère !"));
+			}
+		}
+
+		const TWeakObjectPtr<APawn> Cle(Pion);
+		FVector* Base = TaillesColosse.Find(Cle);
+		if (!bColosse && !Base)
+		{
+			continue;
+		}
+		if (!Base)
+		{
+			Base = &TaillesColosse.Add(Cle, Pion->GetActorScale3D());
+		}
+		const FVector Cible = *Base * (bColere ? Reg.ColosseTaille : 1.f);
+		const FVector Actuelle = Pion->GetActorScale3D();
+		if (Actuelle.Equals(Cible, 0.001f))
+		{
+			if (!bColosse)
+			{
+				TaillesColosse.Remove(Cle); // plus HULKIN' et revenu a sa taille
+			}
+			continue;
+		}
+		// Grandit en 1 seconde environ
+		const float Pas = FMath::Max(0.5f, (Reg.ColosseTaille - 1.f) * Base->Z) * DeltaSeconds;
+		FVector Nouvelle;
+		Nouvelle.X = FMath::FInterpConstantTo(Actuelle.X, Cible.X, 1.f, Pas);
+		Nouvelle.Y = FMath::FInterpConstantTo(Actuelle.Y, Cible.Y, 1.f, Pas);
+		Nouvelle.Z = FMath::FInterpConstantTo(Actuelle.Z, Cible.Z, 1.f, Pas);
+		ACharacter* Perso = Cast<ACharacter>(Pion);
+		UCapsuleComponent* Capsule = Perso ? Perso->GetCapsuleComponent() : nullptr;
+		const float DemiHauteurAvant = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 0.f;
+		Pion->SetActorScale3D(Nouvelle);
+		// Au sol : les pieds restent par terre (la capsule grandit vers le haut, pas dans le sol)
+		const UCharacterMovementComponent* Mouv = Perso ? Perso->GetCharacterMovement() : nullptr;
+		if (Capsule && Mouv && Mouv->IsMovingOnGround() && Pion->IsLocallyControlled())
+		{
+			Pion->AddActorWorldOffset(FVector(0.f, 0.f, Capsule->GetScaledCapsuleHalfHeight() - DemiHauteurAvant), false, nullptr, ETeleportType::TeleportPhysics);
+		}
+	}
+	for (auto It = TaillesColosse.CreateIterator(); It; ++It)
+	{
+		if (!It.Key().IsValid())
+		{
+			It.RemoveCurrent();
+		}
+	}
+}
+
+void APouvoirsChelles::Regenerer()
+{
+	UWorld* W = GetWorld();
+	if (!W || !Reglages().bUnPouvoirParPerso)
+	{
+		return;
+	}
+	for (TActorIterator<APouvoirsRelais> It(W); It; ++It)
+	{
+		APouvoirsRelais* R = *It;
+		APlayerController* PC = Cast<APlayerController>(R->GetOwner());
+		APawn* Pion = PC ? PC->GetPawn() : R->Pion;
+		const uint8 Fonction = (PC && PC->IsLocalController()) ? uint8(Reglages().FonctionPerso) : R->FonctionPerso;
+		if (!Pion || Fonction != uint8(Regeneration))
+		{
+			continue;
+		}
+		FNumericProperty* Vie = PersoProprieteVie(Pion, { TEXT("HealthCurrent"), TEXT("Health"), TEXT("CurrentHealth"), TEXT("Vie") });
+		FNumericProperty* VieMax = PersoProprieteVie(Pion, { TEXT("HealthMax"), TEXT("MaxHealth"), TEXT("VieMax") });
+		if (!Vie)
+		{
+			continue;
+		}
+		const double Actuelle = PersoLireNombre(Pion, Vie);
+		const double Max = VieMax ? PersoLireNombre(Pion, VieMax) : 100.0;
+		if (Actuelle <= 0.0 || Actuelle >= Max)
+		{
+			continue; // mort (on ne ressuscite pas) ou deja pleine
+		}
+		PersoEcrireNombre(Pion, Vie, FMath::Min(Max, Actuelle + 3.0));
+	}
 }
