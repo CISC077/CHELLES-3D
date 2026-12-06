@@ -1069,9 +1069,9 @@ void AVolHeros::SuivreApparence(FVolantHeros& E, float DeltaSeconds)
 	USkeletalMeshComponent* M = E.Marionnette.Get();
 	const UCharacterMovementComponent* Mvt = C->GetCharacterMovement();
 	const bool bMontage = M && M->GetAnimInstance() && M->GetAnimInstance()->GetCurrentActiveMontage();
-	const bool bActif = EnVolPack(V) || (Mvt && Mvt->MovementMode == MOVE_Flying) || bMontage;
+	const bool bVisuelActif = EnVolPack(V) || (Mvt && Mvt->MovementMode == MOVE_Flying) || bMontage;
 
-	if (bActif)
+	if (bVisuelActif)
 	{
 		E.TempsInactif = 0.f;
 		if (bCopierAnimations && M && M->SkeletalMesh)
