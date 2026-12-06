@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Chelles Vol des heros (pack SuperheroFlight pour tous)",
+	"Description": "Quand n'importe quel personnage vole (ENVOL, ESPACE en l'air), il recoit tout le pack SuperheroFlight : deplacements de vol (vol stationnaire, vol rapide, esquives, viser, 5 styles), animations du pack recopiees sur son propre corps, effets (trainees, onde de choc, poussiere, atterrissage de super-heros), camera et sons. Solo et multijoueur. Reglages dans VolHeros.txt. Retirable sans toucher au reste du projet.",
+	"Category": "Chelles 3D",
+	"CreatedBy": "CHELLES 3D",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "ChellesVolHeros",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}
