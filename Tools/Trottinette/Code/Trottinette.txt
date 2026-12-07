@@ -1,0 +1,14 @@
+# CHELLES 3D - 07/12/2026 : reglages de la TROTTINETTE (Bloc-notes, pas besoin de recompiler : relancez la partie).
+# Camera quand on pilote : derriere et au-dessus, en diagonale
+# DistanceCamera = recul en metres, HauteurCamera = hauteur en metres, AngleCamera = degres vers le bas
+DistanceCamera = 4.2
+HauteurCamera = 1.8
+AngleCamera = 32
+# Vitesse maximale en km/h (0 = aussi vite qu'une voiture)
+VitesseMax = 40
+# Le joueur reste visible, debout sur le plateau (Non = cache comme dans une voiture)
+PiloteVisible = Oui
+# Place des pieds du joueur sur le plateau, en cm : HauteurPieds (monter +), Avance (vers l'avant +), Cote (vers la droite +)
+HauteurPieds = 7
+Avance = -7
+Cote = 0

@@ -1,0 +1,26 @@
+CHELLES 3D - TROTTINETTE PILOTABLE (07/12/2026)
+===============================================
+Modele achete par Rachid (Bureau\TROTINETTE 3D, version noire scootFB.fbx), prepare pour le jeu :
+- tous les logos de marque remplaces : textes du plateau et du guidon = CHELLES 3D, bandes bleues = C3D,
+  pastille ronde = logo C3D (regle : aucun logo de marque) ;
+- 3 pieces : carrosserie, roue avant, roue arriere (les roues tournent, la roue avant braque, elle penche dans les virages) ;
+- bequille retiree (elle depassait en roulant).
+La conduite vient de la Horo (comme le scooter et les motos) ; en plus pour la trottinette :
+- le joueur reste visible, debout sur le plateau, avec sa tenue ;
+- camera derriere et au-dessus, en diagonale (la souris la tourne, elle revient derriere toute seule) ;
+- vitesse maximale 40 km/h ; bruit de roulement des roues a la place du moteur.
+
+TOUCHES : E monter / descendre, Z (ou fleche haut) accelerer, S freiner / reculer, Q-D tourner, H klaxon.
+
+INSTALLER (Unreal ferme) :
+  C:\Users\CISCO\Documents\Unreal Projects\CHELLES 3D\Tools\Trottinette\INSTALLER_TROTTINETTE.bat
+ENLEVER :
+  C:\Users\CISCO\Documents\Unreal Projects\CHELLES 3D\Tools\Trottinette\RETIRER_TROTTINETTE.bat
+
+Reglages (Bloc-notes, pas besoin de recompiler) :
+- C:\Users\CISCO\Documents\Unreal Projects\CHELLES 3D\Plugins\ChellesVolVoiture\Trottinette.txt :
+  camera (DistanceCamera, HauteurCamera, AngleCamera), VitesseMax, PiloteVisible, place des pieds.
+- Plugins\ChellesVolVoiture\VolVoiture.txt : ligne "Posee = .../BP_Trottinette_Chelles... | X | Y | angle" (place derriere la mairie),
+  Decor.Trottinette.Echelle (1 = taille reelle, 1.2 = plus grosse), Decor.Trottinette.Rotation (180 si elle roule a l'envers).
+Fichiers : Modeles\*.fbx, Sons\*.wav, Code\ (TrottinetteChelles.h/.cpp, Trottinette.txt), importer_trottinette.py,
+patch_code.ps1 (ajouts dans VolVoitureChelles.cpp), patch_horo.ps1 (meme ajout que le scooter dans HoroChelles.cpp).
