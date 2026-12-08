@@ -7,7 +7,10 @@
 #include "GameFramework/GameUserSettings.h"
 #include "Misc/ConfigCacheIni.h"
 #include "MenuChelles.h"
+#include "ConnexionChelles.h"
 #include "HabillageChelles.h"
+#include "PresenceChelles.h"
+#include "ApparitionChelles.h"
 
 class FChellesMenuModule : public IModuleInterface
 {
@@ -15,11 +18,14 @@ public:
 	virtual void StartupModule() override
 	{
 		Abonnement = FWorldDelegates::OnWorldInitializedActors.AddStatic(&FChellesMenuModule::AuDemarrage);
+		// 04/12/2026 : signal "je joue" pour le ruban du site (jeu exporte seulement)
+		ChellesPresence::Demarrer();
 	}
 
 	virtual void ShutdownModule() override
 	{
 		FWorldDelegates::OnWorldInitializedActors.Remove(Abonnement);
+		ChellesPresence::Arreter();
 	}
 
 private:
@@ -31,6 +37,23 @@ private:
 			return;
 		}
 		PoserDeparts(Monde);
+		// 06/12/2026 VERSION 7 : VIP deja payes sur ce PC (la touche K les propose sans repasser par le lobby)
+		ChellesHabillage::ChargerCodesDonateurs();
+		// 03/12/2026 VERSION 6 : sur le PC qui heberge, le "portier" (mot de passe, accord, 6 joueurs, liste Internet)
+		// 08/12/2026 V8.1 : aussi sur le serveur dedie du VPS (SERVEUR OFFICIEL : 6 joueurs + spectateurs, liste Internet)
+		if (Monde->GetNetMode() != NM_Client && !AHoteChelles::Trouver(Monde))
+		{
+			FActorSpawnParameters ParamsHote;
+			ParamsHote.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			Monde->SpawnActor<AHoteChelles>(AHoteChelles::StaticClass(), FTransform::Identity, ParamsHote);
+		}
+		// 05/12/2026 MONDE OUVERT : apparition au hasard, decidee par le PC qui fait tourner la partie (solo ou hote)
+		if (Monde->GetNetMode() != NM_Client && !TActorIterator<AApparitionChelles>(Monde))
+		{
+			FActorSpawnParameters ParamsApparition;
+			ParamsApparition.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			Monde->SpawnActor<AApparitionChelles>(AApparitionChelles::StaticClass(), FTransform::Identity, ParamsApparition);
+		}
 		if (!TActorIterator<AHabillageChelles>(Monde))
 		{
 			FActorSpawnParameters ParamsHabillage;

@@ -1,0 +1,36 @@
+CHELLES 3D - Héberger un serveur Internet : ouvrir le port 7777 de ta box
+=========================================================================
+
+Pourquoi ?
+  Quand tu cliques sur CRÉER MON SERVEUR (OÙ = INTERNET), ton PC devient le serveur.
+  Les joueurs du monde entier passent par ta box pour entrer. Le jeu essaie d'ouvrir
+  la box tout seul (UPnP). Si un message te dit que la box ne l'a pas fait, fais-le
+  une fois à la main, ça reste ouvert ensuite.
+
+Ce qu'il faut ouvrir
+  Port : 7777
+  Protocole : UDP
+  Vers : ton PC (son adresse s'affiche en bas de l'écran SERVEURS du jeu,
+         par exemple 192.168.1.20)
+
+Pas à pas
+  1. Ouvre ton navigateur et va sur l'adresse de ta box :
+       Freebox : https://mafreebox.freebox.fr
+       Livebox (Orange) : http://192.168.1.1
+       Box SFR : http://192.168.1.1
+       Bbox (Bouygues) : https://mabbox.bytel.fr
+  2. Connecte-toi (le mot de passe est souvent écrit sous la box).
+  3. Cherche la rubrique « Redirection de ports », « NAT/PAT » ou « Gestion des ports ».
+  4. Ajoute une règle :
+       Nom : CHELLES 3D
+       Port externe : 7777     Port interne : 7777
+       Protocole : UDP
+       Adresse IP de destination : l'adresse de ton PC (étape « Vers » ci-dessus)
+  5. Enregistre. C'est fini.
+
+La première fois que tu crées un serveur, Windows peut demander l'autorisation
+du pare-feu : clique sur « Autoriser l'accès ».
+
+Tu ne veux rien ouvrir ?
+  - Joue sur le SERVEUR OFFICIEL (toujours allumé, 6 joueurs).
+  - Ou crée un serveur avec OÙ = MAISON (LAN) pour les PC de la maison.

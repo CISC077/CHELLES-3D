@@ -33,6 +33,15 @@ struct FPartieTrouvee
 	int32 Places = 0;
 	int32 Ping = 0;
 	bool bPvp = true;
+	// 03/12/2026 VERSION 6
+	bool bInternet = false;   // trouvee sur la liste Internet (sinon reseau local)
+	FString Adresse;          // ip:port (Internet)
+	bool bPrive = false;      // mot de passe demande
+	bool bAccord = false;     // l'hote accepte chaque joueur
+	// 08/12/2026 V8.1
+	bool bOfficiel = false;   // SERVEUR OFFICIEL du VPS
+	int32 Spectateurs = 0;    // joueurs qui REGARDENT
+	bool EstPlein() const { return Places > 0 && Joueurs >= Places; }
 };
 
 /**
@@ -89,20 +98,44 @@ public:
 
 	// Appeles par les boutons du menu
 	void Solo();
+	/** Bouton SANDBOX : partie solo + mode bac a sable (plugin ChellesSandBox). */
+	void SandBox();
+	/** 02/12/2026 bouton CONSTRUCTION : true = mode construction (partie solo lancee si besoin), false = l'arreter. Plugin ChellesConstruction. */
+	void Construction(bool bActiver);
+	/** 24/11/2026 : passe sur le personnage / vehicule choisi dans le lobby ([ChellesLobby] ModeDepart). */
+	void LancerModeLobby();
 	void Quitter();
 	void HebergerLAN();
+	/** 03/12/2026 VERSION 6 : heberger sur Internet (annonce sur la liste du VPS) ou en LAN. Reglages : ChellesConnexion::ReglerHote. */
+	void Heberger(bool bInternet);
 	void Rechercher();
-	void RejoindrePartie(int32 IndexDansListe);
-	void RejoindreIP(const FString& Adresse);
+	/** 08/12/2026 V8.1 : bSpectateur = REGARDER sans jouer (URL ?SpectatorOnly=1). */
+	void RejoindrePartie(int32 IndexDansListe, bool bSpectateur = false);
+	void RejoindreIP(const FString& Adresse, bool bSpectateur = false);
+	/** 08/12/2026 V8.1 : la ligne du SERVEUR OFFICIEL dans la derniere recherche (nullptr si absent). */
+	const FPartieTrouvee* PartieOfficielle() const;
 
 	bool RechercheEnCours() const { return bRechercheEnCours; }
 	bool RechercheFaite() const { return bRechercheFaite; }
 	const TArray<FPartieTrouvee>& Parties() const { return PartiesTrouvees; }
 	FText Etat() const { return MessageEtat; }
+	/** 03/12/2026 : message en bas des ecrans du multijoueur (appele par le menu). */
+	void MessagePublic(const FString& Texte) { Message(Texte); }
 	FString AdresseLocale() const;
 	APlayerController* GetPC() const;
 	/** Donne la souris et le clavier au menu (et plus au jeu). */
 	void ModeInterface();
+
+	/** Vrai quand le menu a ete ouvert en jeu par Echap (menu PAUSE, avec le bouton REPRENDRE). */
+	bool EnPause() const { return bEnPause; }
+	/** Echap en jeu : ouvre ce menu a la place de l'ancien menu gris et blanc W_Pause de FPS_Game. */
+	void OuvrirPause();
+	/** Bouton REPRENDRE / Echap dans le menu PAUSE : ferme le menu et reprend la partie. */
+	void Reprendre();
+	/** En jeu : ouvre le menu (pause) directement sur HABILLAGE (lobby). Console : Chelles.Habillage */
+	void OuvrirHabillage();
+	/** 25/11/2026 (Agent 5 Testeur) : passe le menu de depart en SOLO des qu'il est pret. Console : Chelles.Menu Solo */
+	void SoloDesQuePret();
 
 protected:
 	virtual void BeginPlay() override;
@@ -119,6 +152,8 @@ private:
 	void Creer();
 	void Joindre();
 	void Connecter(const FString& Adresse);
+	/** 08/12/2026 V8.1 : la prochaine connexion se fait en spectateur. */
+	bool bSpectateurDemande = false;
 	void FinDestruction(FName Nom, bool bOk);
 	void FinCreation(FName Nom, bool bOk);
 	void FinRecherche(bool bOk);
@@ -154,6 +189,14 @@ private:
 	double DernierSurvol = 0.0;
 	bool bQuitteEnCours = false;
 
+	/** Menu ouvert en jeu (Echap) et non au demarrage. */
+	bool bEnPause = false;
+	/** Touches de la musique deja branchees (evite de les brancher deux fois apres une pause). */
+	bool bTouchesJeu = false;
+	/** Surveille (meme jeu en pause) l'ouverture du menu gris et blanc W_Pause de FPS_Game. */
+	bool SurveillerPause(float Delta);
+	FDelegateHandle HSurveillancePause;
+
 	TSharedPtr<SMenuChelles> Widget;
 	TSharedPtr<SChatChelles> PanneauChat;
 	TSharedPtr<SWidget> IconeJeu;
@@ -163,12 +206,21 @@ private:
 	TSharedPtr<FOnlineSessionSearch> Recherche;
 	FOnlineSessionSearchResult PartieChoisie;
 	TArray<FPartieTrouvee> PartiesTrouvees;
+	TArray<FPartieTrouvee> PartiesLAN;
+	TArray<FPartieTrouvee> PartiesInternet;
+	bool bRechercheLAN = false;
+	bool bRechercheInternet = false;
+	bool bInternetInjoignable = false;
+	bool bHebergerInternet = false;
+	void Assembler();
 	FText MessageEtat;
 	bool bRechercheEnCours = false;
 	bool bRechercheFaite = false;
 	bool bOuvert = false;
 	bool bSeulementRemettreLeJeu = false;
 	bool bOuvrirLeMenu = false;
+	/** Test automatique (-ChellesTest) ou Chelles.Menu Solo : SOLO au lieu d'afficher le menu de depart. */
+	bool bSoloAuto = false;
 	FTimerHandle Minuterie;
 	TFunction<void()> SuiteApresDestruction;
 	FDelegateHandle HCreation;
