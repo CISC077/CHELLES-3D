@@ -70,7 +70,12 @@ rem ---- 2) Import de la trottinette (commandlet, sans la carte : peu de memoire
 echo.
 echo === 2/2 : import de la trottinette (2 a 5 minutes) ===
 if exist "%ICI%importer_trottinette.log" del "%ICI%importer_trottinette.log"
-"%UE%" "%PROJET%\FPS_Chelles.uproject" -run=pythonscript -script="%ICI%importer_trottinette.py" -unattended -nosplash -nop4 >nul
+rem 08/12 : Unreal lit mal un chemin de script avec des espaces : on lance une copie depuis %TEMP%
+set "TROTTINETTE_ICI=%ICI%"
+set "SCRIPT_TEMP=%TEMP%\importer_trottinette_chelles.py"
+copy /y "%ICI%importer_trottinette.py" "%SCRIPT_TEMP%" >nul
+for %%S in ("%SCRIPT_TEMP%") do set "SCRIPT_COURT=%%~sS"
+"%UE%" "%PROJET%\FPS_Chelles.uproject" -run=pythonscript -script=%SCRIPT_COURT% -unattended -nosplash -nop4 >nul
 findstr /c:"Etape terminee" "%ICI%importer_trottinette.log" >nul 2>nul
 if errorlevel 1 (
     if exist "%ICI%importer_trottinette.log" type "%ICI%importer_trottinette.log"

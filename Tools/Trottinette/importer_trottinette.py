@@ -10,7 +10,9 @@
 import io, os, shutil
 import unreal
 
-ICI = os.path.dirname(os.path.abspath(__file__))
+# 08/12 : lance depuis une copie dans %TEMP% (chemin sans espace) ; le vrai dossier est donne par TROTTINETTE_ICI
+ICI = os.environ.get('TROTTINETTE_ICI') or os.path.dirname(os.path.abspath(__file__))
+ICI = ICI.rstrip('\\/')
 PROJET = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 JOURNAL = os.path.join(ICI, 'importer_trottinette.log')
 DOSSIER = '/Game/Chelles/Trottinette'
