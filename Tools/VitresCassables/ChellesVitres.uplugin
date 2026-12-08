@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Chelles Vitres cassables",
+	"Description": "Toutes les vitres (fenetres, vitrines, vitres des vehicules) se fissurent puis se brisent quand on tire dessus : eclats de verre, bruit de verre casse. Les vitres se reparent toutes seules quelques minutes plus tard, loin des joueurs. Solo et multijoueur. Reglages dans Vitres.txt. Retirable sans toucher au reste du projet.",
+	"Category": "Chelles 3D",
+	"CreatedBy": "CHELLES 3D",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "ChellesVitres",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}

@@ -58,7 +58,9 @@ if errorlevel 1 (
 )
 xcopy /e /i /y "%SORTIE%\Intermediate" "%PLUGIN%\Intermediate" >nul
 rmdir /s /q "%SORTIE%"
-echo Plugin compile.
+rem Le plugin attendait, desactive, que cet installateur soit lance : maintenant qu'il est compile, on l'active
+if exist "%ICI%\ChellesVitres.uplugin" copy /y "%ICI%\ChellesVitres.uplugin" "%PLUGIN%\ChellesVitres.uplugin" >nul
+echo Plugin compile et active.
 
 echo.
 echo ===== ETAPE 2/2 : sons, fissure et materiaux dans le projet (2 a 5 minutes, sans fenetre) =====
