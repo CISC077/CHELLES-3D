@@ -14,6 +14,8 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerState.h"
+#include "GameFramework/SpectatorPawn.h"
+#include "InputCoreTypes.h"
 #include "GenericPlatform/GenericPlatformHttp.h"
 #include "HAL/PlatformProcess.h"
 #include "HttpModule.h"
@@ -49,6 +51,7 @@ namespace
 	bool GHoteInternet = false;
 	bool GHotePrive = false;
 	bool GHoteAccord = true;
+	bool GOfficiel = false;
 	FString GHoteEmpreinte;
 	FString GClientEmpreinte;
 	FString GMessage;
@@ -129,6 +132,21 @@ void ChellesConnexion::ReglerHote(bool bInternet, bool bPrive, const FString& Mo
 	UE_LOG(LogChellesConnexion, Display, TEXT("[Connexion] heberger : %s, %s, accord de l'hote %s"),
 		GHoteInternet ? TEXT("INTERNET") : TEXT("LAN"), GHotePrive ? TEXT("privee") : TEXT("publique"), GHoteAccord ? TEXT("oui") : TEXT("non"));
 }
+
+// 08/12/2026 V8.1 : le serveur dedie du VPS s'annonce comme SERVEUR OFFICIEL, public, sans accord,
+// meme si le jeu a ete fabrique avec [ChellesDemo] Active=True.
+void ChellesConnexion::ReglerOfficiel()
+{
+	GOfficiel = true;
+	GHoteInternet = true;
+	GHotePrive = false;
+	GHoteEmpreinte.Reset();
+	GHoteAccord = false;
+	UE_LOG(LogChellesConnexion, Display, TEXT("[Connexion] SERVEUR OFFICIEL : Internet, public, %d joueurs + %d spectateurs"),
+		ChellesConnexion::JoueursMax, ChellesConnexion::SpectateursMax);
+}
+
+bool ChellesConnexion::EstOfficiel() { return GOfficiel; }
 
 bool ChellesConnexion::HoteInternet() { return GHoteInternet; }
 bool ChellesConnexion::HotePrive() { return GHotePrive; }
@@ -254,6 +272,13 @@ void ChellesConnexion::ChercherSurInternet(TFunction<void(bool, const TArray<FPa
 				P.bPrive = O->GetBoolField(TEXT("prive"));
 				P.bAccord = O->GetBoolField(TEXT("accord"));
 				P.bPvp = O->GetBoolField(TEXT("pvp"));
+				// 08/12/2026 V8.1 (absents sur un vieux VPS : valeurs par defaut)
+				bool bOfficiel = false;
+				O->TryGetBoolField(TEXT("officiel"), bOfficiel);
+				P.bOfficiel = bOfficiel;
+				int32 NbSpectateurs = 0;
+				O->TryGetNumberField(TEXT("spectateurs"), NbSpectateurs);
+				P.Spectateurs = NbSpectateurs;
 				Parties.Add(P);
 			}
 		}
@@ -282,6 +307,7 @@ void AGardienChelles::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 	DOREPLIFETIME(AGardienChelles, Etat);
 	DOREPLIFETIME(AGardienChelles, Defi);
 	DOREPLIFETIME(AGardienChelles, Texte);
+	DOREPLIFETIME(AGardienChelles, bSpectateur);
 }
 
 APlayerController* AGardienChelles::Joueur() const
@@ -307,6 +333,8 @@ void AGardienChelles::Demarrer(APlayerController* PC)
 	Debut = FPlatformTime::Seconds();
 	Defi = FGuid::NewGuid().ToString(EGuidFormats::Digits);
 	Etat = 0;
+	// 08/12/2026 V8.1 : venu avec ?SpectatorOnly=1 (bouton REGARDER) -> le moteur l'a deja mis spectateur
+	bSpectateur = PC && PC->PlayerState && PC->PlayerState->IsOnlyASpectator();
 	Texte = TEXT("Connexion à la partie...");
 	Cacher(true);
 	ForceNetUpdate();
@@ -333,11 +361,28 @@ void AGardienChelles::ServeurReponse_Implementation(const FString& PreuveClient,
 	}
 	bool bMaitre = false;
 	const bool bBonMotDePasse = Hote->VerifierPreuve(Defi, PreuveClient, bMaitre);
-	if (bMaitre)
+	if (bMaitre && !bSpectateur)
 	{
 		bCreateur = true;
 		Accepter(TEXT("Bienvenue au créateur du jeu !"));
 		Hote->Info(TEXT("Le CRÉATEUR DU JEU a rejoint ta partie."), 10.f);
+		return;
+	}
+	// 08/12/2026 V8.1 : REGARDER sans jouer. Pas de place prise, pas d'accord ; mot de passe si la partie est privee.
+	if (bSpectateur)
+	{
+		if (ChellesConnexion::HotePrive() && !bBonMotDePasse)
+		{
+			Refuser(TEXT("Serveur priv\u00E9 : mot de passe incorrect."));
+			return;
+		}
+		if (!bMaitre && Hote->Spectateurs(this) >= ChellesConnexion::SpectateursMax)
+		{
+			Refuser(FString::Printf(TEXT("Trop de spectateurs : %d maximum."), ChellesConnexion::SpectateursMax));
+			return;
+		}
+		Accepter(TEXT("MODE SPECTATEUR : souris pour regarder, Z Q S D pour te d\u00E9placer, Espace / C pour monter / descendre.\n\u00C9chap puis SERVEURS pour jouer, ou QUITTER."));
+		Hote->Info(FString::Printf(TEXT("%s regarde la partie (spectateur)."), *NomJoueur()));
 		return;
 	}
 	if (Hote->PlacesPrises(this) >= ChellesConnexion::JoueursMax)
@@ -392,9 +437,9 @@ void AGardienChelles::Refuser(const FString& Pourquoi)
 void AGardienChelles::Cacher(bool bOui)
 {
 	APlayerController* PC = Joueur();
-	if (!PC)
+	if (!PC || bSpectateur)
 	{
-		return;
+		return; // un spectateur n'a pas de corps et doit pouvoir regarder autour de lui
 	}
 	if (APawn* Corps = PC->GetPawn())
 	{
@@ -411,10 +456,67 @@ void AGardienChelles::Cacher(bool bOui)
 	}
 }
 
+void AGardienChelles::GarderSpectateur()
+{
+	APlayerController* PC = Joueur();
+	if (!PC || !PC->PlayerState)
+	{
+		return;
+	}
+	APawn* Corps = PC->GetPawn();
+	if (Corps && !Corps->IsA<ASpectatorPawn>())
+	{
+		PC->UnPossess();
+		Corps->Destroy();
+	}
+	if (!PC->PlayerState->IsOnlyASpectator() || PC->GetStateName() != NAME_Spectating)
+	{
+		PC->StartSpectatingOnly();
+		PC->ClientGotoState(NAME_Spectating);
+	}
+}
+
+void AGardienChelles::VolerSpectateur()
+{
+	APlayerController* PC = Joueur();
+	if (!PC || !PC->IsLocalController())
+	{
+		return;
+	}
+	ASpectatorPawn* Oeil = PC->GetSpectatorPawn();
+	if (!Oeil)
+	{
+		return;
+	}
+	// Le moteur bouge deja le spectateur avec W A S D, Espace et C ; on ajoute le clavier AZERTY.
+	// Q descend chez le moteur : on compense pour que Q aille seulement a gauche.
+	const FRotator Vue = PC->GetControlRotation();
+	if (PC->IsInputKeyDown(EKeys::Z))
+	{
+		Oeil->AddMovementInput(FRotationMatrix(Vue).GetScaledAxis(EAxis::X), 1.f);
+	}
+	if (PC->IsInputKeyDown(EKeys::Q))
+	{
+		Oeil->AddMovementInput(FRotationMatrix(Vue).GetScaledAxis(EAxis::Y), -1.f);
+		Oeil->AddMovementInput(FVector::UpVector, 1.f);
+	}
+}
+
 void AGardienChelles::Tick(float Delta)
 {
 	Super::Tick(Delta);
-	if (HasAuthority())
+	if (!HasAuthority())
+	{
+		if (bSpectateur && Etat == 2)
+		{
+			VolerSpectateur();
+		}
+		return;
+	}
+	if (bSpectateur && Etat != 3)
+	{
+		GarderSpectateur();
+	}
 	{
 		const double Maintenant = FPlatformTime::Seconds();
 		if (Etat == 0 || Etat == 1)
@@ -469,6 +571,8 @@ void AGardienChelles::OnRep_Defi()
 
 void AGardienChelles::OnRep_Etat()
 {
+	// Spectateur : le deplacement au clavier doit etre lisse (chaque image, pas tous les 0,25 s)
+	SetActorTickInterval((bSpectateur && Etat == 2) ? 0.f : 0.25f);
 	MontrerEcranClient();
 	UE_LOG(LogChellesConnexion, Display, TEXT("[Connexion] etat %d : %s"), Etat, *Texte);
 	if (Etat == 3)
@@ -560,6 +664,16 @@ void AHoteChelles::Activer()
 	}
 	bActif = true;
 	UWorld* Monde = GetWorld();
+	// 08/12/2026 V8.1 : serveur dedie (VPS) = SERVEUR OFFICIEL, toujours sur la liste Internet
+	bDedie = Monde && Monde->GetNetMode() == NM_DedicatedServer;
+	if (bDedie)
+	{
+		ChellesConnexion::ReglerOfficiel();
+		Cle = FGuid::NewGuid().ToString(EGuidFormats::Digits);
+		ProchaineAnnonce = 0.0;
+		UE_LOG(LogChellesConnexion, Display, TEXT("[Connexion] serveur officiel actif, port %d"), Port());
+		return;
+	}
 	if (UGameViewportClient* Vue = Monde ? Monde->GetGameViewport() : nullptr)
 	{
 		TWeakObjectPtr<AHoteChelles> Moi(this);
@@ -699,10 +813,23 @@ bool AHoteChelles::VerifierPreuve(const FString& LeDefi, const FString& PreuveCl
 
 int32 AHoteChelles::PlacesPrises(const AGardienChelles* Exclu) const
 {
-	int32 N = 1; // l'hote
+	int32 N = bDedie ? 0 : 1; // l'hote (un serveur dedie n'a pas de joueur a lui)
 	for (const TWeakObjectPtr<AGardienChelles>& G : Gardiens)
 	{
 		if (G.IsValid() && G.Get() != Exclu && G->OccupeUnePlace())
+		{
+			++N;
+		}
+	}
+	return N;
+}
+
+int32 AHoteChelles::Spectateurs(const AGardienChelles* Exclu) const
+{
+	int32 N = 0;
+	for (const TWeakObjectPtr<AGardienChelles>& G : Gardiens)
+	{
+		if (G.IsValid() && G.Get() != Exclu && G->EstSpectateurPresent())
 		{
 			++N;
 		}
@@ -772,7 +899,7 @@ void AHoteChelles::Tick(float Delta)
 	}
 	if (!bActif)
 	{
-		if (Monde->GetNetMode() == NM_ListenServer)
+		if (Monde->GetNetMode() == NM_ListenServer || Monde->GetNetMode() == NM_DedicatedServer)
 		{
 			Activer();
 		}
@@ -811,9 +938,11 @@ void AHoteChelles::Tick(float Delta)
 void AHoteChelles::Annoncer()
 {
 	TSharedRef<FJsonObject> O = MakeShared<FJsonObject>();
-	O->SetStringField(TEXT("nom"), ChellesConnexion::MonNom());
+	O->SetStringField(TEXT("nom"), bDedie ? FString(TEXT("SERVEUR OFFICIEL")) : ChellesConnexion::MonNom());
 	O->SetNumberField(TEXT("port"), Port());
 	O->SetNumberField(TEXT("joueurs"), PlacesPrises(nullptr));
+	O->SetNumberField(TEXT("spectateurs"), Spectateurs(nullptr));
+	O->SetBoolField(TEXT("officiel"), bDedie);
 	O->SetNumberField(TEXT("max"), ChellesConnexion::JoueursMax);
 	O->SetBoolField(TEXT("prive"), ChellesConnexion::HotePrive());
 	O->SetBoolField(TEXT("accord"), ChellesConnexion::HoteAccord());

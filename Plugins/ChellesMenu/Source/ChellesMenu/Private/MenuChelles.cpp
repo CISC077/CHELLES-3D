@@ -1080,13 +1080,28 @@ void AMenuChelles::FinCreation(FName, bool bOk)
 	Message(TEXT("Partie cr\u00E9\u00E9e ! Chargement de la carte..."));
 	GRemettreLeJeu = true;
 	// VERSION 6 : 6 joueurs + une place gardee pour le createur du jeu (le tri est fait par AHoteChelles)
-	UGameplayStatics::OpenLevel(this, FName(*Carte), true, FString::Printf(TEXT("listen?MaxPlayers=%d"), ChellesConnexion::JoueursMax + 1));
+	UGameplayStatics::OpenLevel(this, FName(*Carte), true, FString::Printf(TEXT("listen?MaxPlayers=%d?MaxSpectators=%d"), ChellesConnexion::JoueursMax + 1, ChellesConnexion::SpectateursMax));
 }
 
 void AMenuChelles::Assembler()
 {
-	PartiesTrouvees = PartiesLAN;
-	PartiesTrouvees.Append(PartiesInternet);
+	// 08/12/2026 V8.1 : le SERVEUR OFFICIEL en tete, puis la maison (LAN), puis les autres serveurs Internet
+	PartiesTrouvees.Reset();
+	for (const FPartieTrouvee& P : PartiesInternet)
+	{
+		if (P.bOfficiel)
+		{
+			PartiesTrouvees.Add(P);
+		}
+	}
+	PartiesTrouvees.Append(PartiesLAN);
+	for (const FPartieTrouvee& P : PartiesInternet)
+	{
+		if (!P.bOfficiel)
+		{
+			PartiesTrouvees.Add(P);
+		}
+	}
 	bRechercheEnCours = bRechercheLAN || bRechercheInternet;
 	if (bRechercheEnCours)
 	{
@@ -1141,6 +1156,8 @@ void AMenuChelles::Rechercher()
 				Partie.bPvp = P.bPvp;
 				Partie.bPrive = P.bPrive;
 				Partie.bAccord = P.bAccord;
+				Partie.bOfficiel = P.bOfficiel;
+				Partie.Spectateurs = P.Spectateurs;
 				Moi->PartiesInternet.Add(Partie);
 			}
 			Moi->Assembler();
@@ -1224,17 +1241,35 @@ void AMenuChelles::FinRecherche(bool bOk)
 	Rafraichir();
 }
 
-void AMenuChelles::RejoindrePartie(int32 IndexDansListe)
+const FPartieTrouvee* AMenuChelles::PartieOfficielle() const
+{
+	for (const FPartieTrouvee& P : PartiesTrouvees)
+	{
+		if (P.bOfficiel)
+		{
+			return &P;
+		}
+	}
+	return nullptr;
+}
+
+void AMenuChelles::RejoindrePartie(int32 IndexDansListe, bool bSpectateur)
 {
 	if (!PartiesTrouvees.IsValidIndex(IndexDansListe))
 	{
 		return;
 	}
 	const FPartieTrouvee& Choisie = PartiesTrouvees[IndexDansListe];
+	if (!bSpectateur && Choisie.EstPlein())
+	{
+		Message(TEXT("Ce serveur est complet : clique sur REGARDER pour le voir sans jouer, ou choisis-en un autre."));
+		return;
+	}
+	bSpectateurDemande = bSpectateur;
 	if (Choisie.bInternet)
 	{
 		// 03/12/2026 VERSION 6 : partie de la liste Internet -> connexion directe a son adresse
-		Message(FString::Printf(TEXT("Connexion \u00E0 la partie de %s (Internet)..."), *Choisie.Hote));
+		Message(FString::Printf(TEXT("%s %s (Internet)..."), bSpectateur ? TEXT("Tu vas regarder") : TEXT("Connexion \u00E0 la partie de"), *Choisie.Hote));
 		const FString Adresse = Choisie.Adresse;
 		TWeakObjectPtr<AMenuChelles> Moi(this);
 		ApresNettoyage([Moi, Adresse]()
@@ -1304,7 +1339,7 @@ void AMenuChelles::FinJonction(FName, EOnJoinSessionCompleteResult::Type Resulta
 	Connecter(Adresse);
 }
 
-void AMenuChelles::RejoindreIP(const FString& Adresse)
+void AMenuChelles::RejoindreIP(const FString& Adresse, bool bSpectateur)
 {
 	const FString Propre = Adresse.TrimStartAndEnd();
 	if (Propre.IsEmpty())
@@ -1312,7 +1347,8 @@ void AMenuChelles::RejoindreIP(const FString& Adresse)
 		Message(TEXT("Tape d'abord l'adresse IP du serveur (ex : 192.168.1.20)."));
 		return;
 	}
-	Message(FString::Printf(TEXT("Connexion \u00E0 %s..."), *Propre));
+	bSpectateurDemande = bSpectateur;
+	Message(FString::Printf(TEXT("%s %s..."), bSpectateur ? TEXT("Tu vas regarder") : TEXT("Connexion \u00E0"), *Propre));
 	Connecter(Propre);
 }
 
@@ -1324,5 +1360,12 @@ void AMenuChelles::Connecter(const FString& Adresse)
 		return;
 	}
 	GRemettreLeJeu = true;
-	Joueur->ClientTravel(Adresse, ETravelType::TRAVEL_Absolute);
+	// 08/12/2026 V8.1 : REGARDER = option du moteur SpectatorOnly=1 (pas de corps, ne prend pas de place)
+	FString Destination = Adresse;
+	if (bSpectateurDemande && !Destination.Contains(TEXT("SpectatorOnly")))
+	{
+		Destination += TEXT("?SpectatorOnly=1");
+	}
+	bSpectateurDemande = false;
+	Joueur->ClientTravel(Destination, ETravelType::TRAVEL_Absolute);
 }

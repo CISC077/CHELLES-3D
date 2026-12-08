@@ -1764,11 +1764,8 @@ TSharedRef<SWidget> SMenuChelles::EcranPrincipal()
 	// 05/12/2026 MONDE OUVERT : plus de choix de mode. JOUER = habillage puis directement le quartier.
 	// SANDBOX et CONSTRUCTION ne sont plus des boutons : ils marchent tout seuls dans l'ESPACE SANDBOX (Parc du souvenir).
 	Ligne->AddSlot().AutoWidth().VAlign(VAlign_Center)[ Bouton(FText::FromString(TEXT("JOUER")), 40, [this]() { Afficher(EEcranMenu::Habillage); }) ];
-	if (!EnPause())
-	{
-		// Jouer a plusieurs : rejoindre ou heberger le meme monde (ecran MULTI-PLAYER)
-		Ligne->AddSlot().AutoWidth().VAlign(VAlign_Center)[ Bouton(FText::FromString(TEXT("EN LIGNE")), 30, [this]() { Afficher(EEcranMenu::Multi); }) ];
-	}
+	// 08/12/2026 V8.1 : SERVEURS (multijoueur) bien visible, aussi dans le menu Echap (avant : petit bouton EN LIGNE cache en pause)
+	Ligne->AddSlot().AutoWidth().VAlign(VAlign_Center)[ Bouton(FText::FromString(TEXT("SERVEURS")), 40, [this]() { Afficher(EEcranMenu::Multi); }) ];
 	Ligne->AddSlot().AutoWidth().VAlign(VAlign_Center)[ Bouton(FText::FromString(TEXT("OPTIONS")), 40, [this]() { Afficher(EEcranMenu::Options); }) ];
 	// TUTORIEL (02/12/2026) : histoire du jeu, premiers pas, modes et toutes les touches
 	Ligne->AddSlot().AutoWidth().VAlign(VAlign_Center)[ Bouton(FText::FromString(TEXT("TUTORIEL")), 26, [this]() { OngletTutoriel = 0; Afficher(EEcranMenu::Tutoriel); }) ];
@@ -3177,44 +3174,46 @@ TSharedRef<SWidget> SMenuChelles::EcranMulti()
 	const FText Info = FText::FromString(Ip.IsEmpty() ? FString(TEXT("Adresse IP de ce PC : inconnue"))
 		: FString::Printf(TEXT("Adresse IP de ce PC sur le r\u00E9seau : %s"), *Ip));
 	const bool bInternet = ChellesConnexion::InternetAutorise();
+	const bool bOfficiel = ChellesJeuReseau();
 
-	// 03/12/2026 VERSION 6 : INTERNET / LAN ENTRE AMIS / SEARCH (6 joueurs maximum)
+	// 08/12/2026 V8.1 : un seul ecran SERVEURS (avant : MULTI-PLAYER avec INTERNET / LAN ENTRE AMIS / SEARCH)
+	//  - LISTE DES SERVEURS : le serveur officiel du VPS + tous les serveurs crees par les joueurs (Internet et maison)
+	//  - CREER MON SERVEUR : public (tout le monde peut entrer) ou prive (mot de passe)
+	//  - SERVEUR OFFICIEL : rejoindre (6 joueurs) ou REGARDER sans jouer
+	TSharedRef<SHorizontalBox> Officiel = SNew(SHorizontalBox);
+	if (bOfficiel)
+	{
+		Officiel->AddSlot().AutoWidth()[ Bouton(FText::FromString(TEXT("SERVEUR OFFICIEL")), 30, [this]()
+			{ if (AMenuChelles* Mn = LeMenu()) { ChellesConnexion::ReglerMotDePasseClient(FString()); Mn->RejoindreIP(ChellesAdresseServeurVPS()); } }) ];
+		Officiel->AddSlot().AutoWidth()[ Bouton(FText::FromString(TEXT("REGARDER L'OFFICIEL")), 30, [this]()
+			{ if (AMenuChelles* Mn = LeMenu()) { ChellesConnexion::ReglerMotDePasseClient(FString()); Mn->RejoindreIP(ChellesAdresseServeurVPS(), true); } }) ];
+	}
+	Officiel->AddSlot().AutoWidth()[ Bouton(FText::FromString(TEXT("ADRESSE IP")), 30, [this]() { Afficher(EEcranMenu::AdresseIP); }) ];
+
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Titre(FText::FromString(TEXT("MULTI-PLAYER")), FText::FromString(TEXT("// JOUER \u00C0 PLUSIEURS : JUSQU'\u00C0 6 JOUEURS"))) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Titre(FText::FromString(TEXT("SERVEURS")), FText::FromString(TEXT("// JOUER \u00C0 PLUSIEURS : 6 JOUEURS PAR SERVEUR"))) ]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
 		[
 			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("INTERNET")), 40, [this]()
-				{
-					if (!ChellesConnexion::InternetAutorise())
-					{
-						return; // demo : bouton grise
-					}
-					bHebergerInternet = true;
-					Afficher(EEcranMenu::Heberger);
-				}, bInternet) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("LAN ENTRE AMIS")), 40, [this]() { bHebergerInternet = false; Afficher(EEcranMenu::Heberger); }) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("SEARCH")), 40, [this]()
+			+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("LISTE DES SERVEURS")), 40, [this]()
 				{
 					Afficher(EEcranMenu::Search);
 					if (AMenuChelles* Mn = LeMenu()) { Mn->Rechercher(); }
 				}) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("CR\u00C9ER MON SERVEUR")), 40, [this]()
+				{
+					bHebergerInternet = ChellesConnexion::InternetAutorise();
+					Afficher(EEcranMenu::Heberger);
+				}) ]
 		]
-		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("ADRESSE IP")), 28, [this]() { Afficher(EEcranMenu::AdresseIP); }) ]
-			+ SHorizontalBox::Slot().AutoWidth()
-			[
-				ChellesJeuReseau()
-					? Bouton(FText::FromString(TEXT("SERVEUR CHELLES 3D")), 28, [this]() { if (AMenuChelles* Mn = LeMenu()) { ChellesConnexion::ReglerMotDePasseClient(FString()); Mn->RejoindreIP(ChellesAdresseServeurVPS()); } })
-					: SNullWidget::NullWidget
-			]
-		]
+		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)[ Officiel ]
 		+ SVerticalBox::Slot().AutoHeight()[ Reglage([]() { return ChellesOptions::TextePvp(); }, [](int32) { ChellesOptions::ChangerPvp(); }) ]
 		+ SVerticalBox::Slot().AutoHeight()[ Petit(FText::FromString(bInternet
-			? TEXT("INTERNET = tu h\u00E9berges, tes amis te rejoignent de chez eux.  LAN = entre les PC de la maison.  SEARCH = trouver une partie et demander \u00E0 entrer.")
-			: TEXT("D\u00C9MO : le jeu sur INTERNET est r\u00E9serv\u00E9 \u00E0 la version compl\u00E8te. LAN ENTRE AMIS et SEARCH marchent entre les PC de la maison."))) ]
+			? TEXT("LISTE DES SERVEURS = tous les serveurs ouverts (Internet et maison) : REJOINDRE pour jouer, REGARDER pour voir sans jouer.  CR\u00C9ER MON SERVEUR = ton PC devient le serveur, public ou priv\u00E9.")
+			: TEXT("D\u00C9MO : cr\u00E9er un serveur Internet est r\u00E9serv\u00E9 \u00E0 la version compl\u00E8te. Les serveurs de la maison (LAN) marchent."))) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Petit(FText::FromString(bOfficiel
+			? TEXT("SERVEUR OFFICIEL = le serveur CHELLES 3D toujours allum\u00E9 : 6 joueurs maximum. S'il est complet, tu peux le REGARDER.")
+			: TEXT(""))) ]
 		+ SVerticalBox::Slot().AutoHeight()[ TexteEtat() ]
 		+ SVerticalBox::Slot().AutoHeight()[ Petit(Info) ]
 		+ SVerticalBox::Slot().AutoHeight().Padding(FMargin(0.f, 12.f, 0.f, 0.f))[ BoutonRetour() ];
@@ -3259,10 +3258,14 @@ TSharedRef<SWidget> SMenuChelles::EcranHeberger()
 {
 	const bool bInternet = bHebergerInternet && ChellesConnexion::InternetAutorise();
 	TSharedRef<SVerticalBox> Corps = SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Titre(FText::FromString(bInternet ? TEXT("INTERNET") : TEXT("LAN ENTRE AMIS")),
-			FText::FromString(bInternet ? TEXT("// TU H\u00C9BERGES LA PARTIE : TES AMIS TE REJOIGNENT DE CHEZ EUX (6 JOUEURS)")
-				: TEXT("// TU H\u00C9BERGES LA PARTIE POUR LES PC DE LA MAISON (6 JOUEURS)"))) ]
-		+ SVerticalBox::Slot().AutoHeight()[ Reglage([this]() { return FText::FromString(FString::Printf(TEXT("PARTIE   < %s >"), bHotePrive ? TEXT("PRIV\u00C9E") : TEXT("PUBLIQUE"))); },
+		+ SVerticalBox::Slot().AutoHeight()[ Titre(FText::FromString(TEXT("CR\u00C9ER MON SERVEUR")),
+			FText::FromString(bInternet ? TEXT("// TON PC DEVIENT LE SERVEUR : LES JOUEURS DU MONDE ENTIER TE REJOIGNENT (6 JOUEURS)")
+				: TEXT("// TON PC DEVIENT LE SERVEUR POUR LES PC DE LA MAISON (6 JOUEURS)"))) ]
+		// 08/12/2026 V8.1 : OU (Internet / maison) et ACCES (public par defaut / prive avec mot de passe)
+		+ SVerticalBox::Slot().AutoHeight()[ Reglage([this]() { return FText::FromString(FString::Printf(TEXT("O\u00D9   < %s >"),
+				(bHebergerInternet && ChellesConnexion::InternetAutorise()) ? TEXT("INTERNET : TOUT LE MONDE") : TEXT("MAISON (LAN)"))); },
+			[this](int32) { bHebergerInternet = !bHebergerInternet && ChellesConnexion::InternetAutorise(); Afficher(EEcranMenu::Heberger); }) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Reglage([this]() { return FText::FromString(FString::Printf(TEXT("ACC\u00C8S   < %s >"), bHotePrive ? TEXT("PRIV\u00C9 (MOT DE PASSE)") : TEXT("PUBLIC (TOUT LE MONDE)"))); },
 			[this](int32) { bHotePrive = !bHotePrive; Afficher(EEcranMenu::Heberger); }) ];
 	if (bHotePrive)
 	{
@@ -3275,18 +3278,18 @@ TSharedRef<SWidget> SMenuChelles::EcranHeberger()
 	[
 		SNew(SHorizontalBox)
 		+ SHorizontalBox::Slot().AutoWidth()[ BoutonRetour() ]
-		+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("CR\u00C9ER LA PARTIE")), 46, [this]() { CreerPartie(); }) ]
+		+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("CR\u00C9ER LE SERVEUR")), 46, [this]() { CreerPartie(); }) ]
 	];
 	Corps->AddSlot().AutoHeight()[ Petit(FText::FromString(
 		TEXT("ACCORD DE L'H\u00D4TE = OUI : quand quelqu'un veut entrer, un message s'affiche en haut de ton \u00E9cran : CTRL + O pour accepter, CTRL + N pour refuser."))) ];
 	Corps->AddSlot().AutoHeight()[ Petit(FText::FromString(bInternet
-		? TEXT("Ta partie appara\u00EEt dans SEARCH chez tes amis. Le jeu essaie d'ouvrir ta box tout seul ; sinon, ouvre le port 7777 (UDP) vers ce PC dans ta box. Si Windows demande l'autorisation du pare-feu, clique sur Autoriser.")
-		: TEXT("Les autres PC de la maison trouvent ta partie avec SEARCH. Si Windows demande l'autorisation du pare-feu, clique sur Autoriser."))) ];
+		? TEXT("Ton serveur appara\u00EEt dans LISTE DES SERVEURS chez tous les joueurs (marqu\u00E9 PRIV\u00C9 s'il a un mot de passe). Le jeu essaie d'ouvrir ta box tout seul ; sinon, ouvre le port 7777 (UDP) vers ce PC dans ta box. Si Windows demande l'autorisation du pare-feu, clique sur Autoriser.")
+		: TEXT("Les autres PC de la maison trouvent ton serveur dans LISTE DES SERVEURS. Si Windows demande l'autorisation du pare-feu, clique sur Autoriser."))) ];
 	Corps->AddSlot().AutoHeight()[ TexteEtat() ];
 	return Corps;
 }
 
-void SMenuChelles::RejoindreListe(int32 Index)
+void SMenuChelles::RejoindreListe(int32 Index, bool bSpectateur)
 {
 	AMenuChelles* M = LeMenu();
 	if (!M || !M->Parties().IsValidIndex(Index))
@@ -3296,7 +3299,7 @@ void SMenuChelles::RejoindreListe(int32 Index)
 	const FPartieTrouvee& P = M->Parties()[Index];
 	if (P.bPrive && TexteMdpRejoindre.TrimStartAndEnd().IsEmpty())
 	{
-		M->MessagePublic(TEXT("Partie priv\u00E9e : tape d'abord son mot de passe dans la case MOT DE PASSE."));
+		M->MessagePublic(TEXT("Serveur priv\u00E9 : tape d'abord son mot de passe dans la case MOT DE PASSE."));
 		if (ChampMdpRejoindre.IsValid() && FSlateApplication::IsInitialized())
 		{
 			FSlateApplication::Get().SetKeyboardFocus(ChampMdpRejoindre, EFocusCause::SetDirectly);
@@ -3304,7 +3307,7 @@ void SMenuChelles::RejoindreListe(int32 Index)
 		return;
 	}
 	ChellesConnexion::ReglerMotDePasseClient(TexteMdpRejoindre);
-	M->RejoindrePartie(Index);
+	M->RejoindrePartie(Index, bSpectateur);
 }
 
 TSharedRef<SWidget> SMenuChelles::EcranServeurs()
@@ -3344,8 +3347,9 @@ TSharedRef<SWidget> SMenuChelles::EcranAdresseIP()
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()[ BoutonRetour() ]
 			+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("REJOINDRE")), 46, [this]() { if (AMenuChelles* M = LeMenu()) { ChellesConnexion::ReglerMotDePasseClient(TexteMdpRejoindre); M->RejoindreIP(TexteIP); } }) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("REGARDER")), 30, [this]() { if (AMenuChelles* M = LeMenu()) { ChellesConnexion::ReglerMotDePasseClient(TexteMdpRejoindre); M->RejoindreIP(TexteIP, true); } }) ]
 		]
-		+ SVerticalBox::Slot().AutoHeight()[ Petit(FText::FromString(TEXT("L'adresse du serveur s'affiche sur son \u00E9cran MULTI-PLAYER. Pour Internet, l'h\u00F4te doit ouvrir le port 7777 (UDP) de sa box."))) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Petit(FText::FromString(TEXT("L'adresse du serveur s'affiche sur son \u00E9cran SERVEURS. Pour Internet, l'h\u00F4te doit ouvrir le port 7777 (UDP) de sa box. REGARDER = voir la partie sans jouer."))) ]
 		+ SVerticalBox::Slot().AutoHeight()[ TexteEtat() ];
 }
 
@@ -3422,41 +3426,78 @@ TSharedRef<SWidget> SMenuChelles::EcranCodeVIP()
 
 TSharedRef<SWidget> SMenuChelles::EcranSearch()
 {
-	// 03/12/2026 VERSION 6 : toutes les parties (reseau local + liste Internet), demande pour entrer
+	// 08/12/2026 V8.1 : LISTE DES SERVEURS. En tete le SERVEUR OFFICIEL (VPS), puis tous les serveurs
+	// crees par les joueurs (maison + Internet). REJOINDRE pour jouer (s'il reste une place), REGARDER pour voir sans jouer.
 	AMenuChelles* M = LeMenu();
 	TSharedRef<SVerticalBox> Liste = SNew(SVerticalBox);
-	if (!M || M->RechercheEnCours() || !M->RechercheFaite())
+	const bool bPret = M && !M->RechercheEnCours() && M->RechercheFaite();
+
+	// Le serveur officiel est toujours propose (meme si la liste Internet ne repond pas)
+	if (ChellesJeuReseau() && (!bPret || !M->PartieOfficielle()))
+	{
+		Liste->AddSlot().AutoHeight()
+		[
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(bPret ? TEXT("SERVEUR OFFICIEL    (places : ?)") : TEXT("SERVEUR OFFICIEL    (recherche...)")), 28, [this]()
+				{ if (AMenuChelles* Mn = LeMenu()) { ChellesConnexion::ReglerMotDePasseClient(FString()); Mn->RejoindreIP(ChellesAdresseServeurVPS()); } }) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("REGARDER")), 22, [this]()
+				{ if (AMenuChelles* Mn = LeMenu()) { ChellesConnexion::ReglerMotDePasseClient(FString()); Mn->RejoindreIP(ChellesAdresseServeurVPS(), true); } }) ]
+		];
+	}
+	if (!bPret)
 	{
 		Liste->AddSlot().AutoHeight()[ Petit(FText::FromString(ChellesConnexion::InternetAutorise()
-			? TEXT("Je cherche les parties CHELLES 3D sur ton r\u00E9seau local et sur Internet...")
-			: TEXT("Je cherche une partie CHELLES 3D sur ton r\u00E9seau local..."))) ];
+			? TEXT("Je cherche les serveurs CHELLES 3D sur ton r\u00E9seau local et sur Internet...")
+			: TEXT("Je cherche un serveur CHELLES 3D sur ton r\u00E9seau local..."))) ];
 	}
-	else if (M->Parties().Num() > 0)
+	else
 	{
+		int32 NbJoueurs = 0;
 		for (int32 i = 0; i < M->Parties().Num(); ++i)
 		{
 			const FPartieTrouvee& P = M->Parties()[i];
-			FString Libelle = FString::Printf(TEXT("%s%s    %d/%d    %s"), P.bPrive ? TEXT("[PRIV\u00C9E] ") : TEXT(""), *P.Hote.ToUpper(),
-				P.Joueurs, P.Places > 0 ? P.Places : ChellesConnexion::JoueursMax, P.bInternet ? TEXT("INTERNET") : TEXT("LAN"));
+			const int32 Places = P.Places > 0 ? P.Places : ChellesConnexion::JoueursMax;
+			const bool bPlein = P.Joueurs >= Places;
+			if (!P.bOfficiel)
+			{
+				++NbJoueurs;
+			}
+			FString Libelle = FString::Printf(TEXT("%s    %d/%d    %s"),
+				P.bOfficiel ? TEXT("SERVEUR OFFICIEL") : *P.Hote.ToUpper(),
+				P.Joueurs, Places,
+				bPlein ? TEXT("COMPLET") : (P.bInternet ? TEXT("INTERNET") : TEXT("MAISON")));
+			if (P.bPrive)
+			{
+				Libelle += TEXT("    PRIV\u00C9");
+			}
 			if (P.bAccord)
 			{
 				Libelle += TEXT("    SUR DEMANDE");
 			}
 			Libelle += P.bPvp ? TEXT("    PVP") : TEXT("");
+			if (P.Spectateurs > 0)
+			{
+				Libelle += FString::Printf(TEXT("    %d spectateur(s)"), P.Spectateurs);
+			}
 			if (!P.bInternet)
 			{
 				Libelle += FString::Printf(TEXT("    %d ms"), P.Ping);
 			}
-			Liste->AddSlot().AutoHeight()[ Bouton(FText::FromString(Libelle), 28, [this, i]() { RejoindreListe(i); }) ];
+			Liste->AddSlot().AutoHeight()
+			[
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(Libelle), 28, [this, i]() { RejoindreListe(i, false); }, !bPlein) ]
+				+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("REGARDER")), 22, [this, i]() { RejoindreListe(i, true); }) ]
+			];
 		}
-	}
-	else
-	{
-		Liste->AddSlot().AutoHeight()[ Petit(FText::FromString(TEXT("Personne n'h\u00E9berge de partie pour l'instant. Cr\u00E9e la tienne avec INTERNET ou LAN ENTRE AMIS : les autres la trouveront ici."))) ];
+		if (NbJoueurs == 0)
+		{
+			Liste->AddSlot().AutoHeight()[ Petit(FText::FromString(TEXT("Aucun joueur n'a cr\u00E9\u00E9 de serveur pour l'instant. Cr\u00E9e le tien avec CR\u00C9ER MON SERVEUR : tout le monde le verra ici."))) ];
+		}
 	}
 
 	return SNew(SVerticalBox)
-		+ SVerticalBox::Slot().AutoHeight()[ Titre(FText::FromString(TEXT("SEARCH")), FText::FromString(TEXT("// CHOISIS UNE PARTIE : L'H\u00D4TE PEUT ACCEPTER OU REFUSER"))) ]
+		+ SVerticalBox::Slot().AutoHeight()[ Titre(FText::FromString(TEXT("LISTE DES SERVEURS")), FText::FromString(TEXT("// CLIQUE SUR UN SERVEUR POUR JOUER, OU SUR REGARDER POUR LE VOIR SANS JOUER"))) ]
 		+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left)
 		[
 			SNew(SHorizontalBox)
@@ -3464,7 +3505,7 @@ TSharedRef<SWidget> SMenuChelles::EcranSearch()
 			[
 				SNew(STextBlock).Text(FText::FromString(TEXT("MOT DE PASSE"))).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"), 18)).ColorAndOpacity(Alpha(Cyan, 0.9f))
 			]
-			+ SHorizontalBox::Slot().AutoWidth()[ ChampMotDePasse(ChampMdpRejoindre, TexteMdpRejoindre, TEXT("seulement pour une partie priv\u00E9e")) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ ChampMotDePasse(ChampMdpRejoindre, TexteMdpRejoindre, TEXT("seulement pour un serveur priv\u00E9")) ]
 		]
 		+ SVerticalBox::Slot().AutoHeight()
 		[
@@ -3481,7 +3522,7 @@ TSharedRef<SWidget> SMenuChelles::EcranSearch()
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth()[ BoutonRetour() ]
 			+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("ACTUALISER")), 30, [this]() { if (AMenuChelles* Mn = LeMenu()) { Mn->Rechercher(); } }, !(M && M->RechercheEnCours())) ]
-			+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("CR\u00C9ER MA PARTIE")), 30, [this]() { bHebergerInternet = ChellesConnexion::InternetAutorise(); Afficher(EEcranMenu::Heberger); }) ]
+			+ SHorizontalBox::Slot().AutoWidth()[ Bouton(FText::FromString(TEXT("CR\u00C9ER MON SERVEUR")), 30, [this]() { bHebergerInternet = ChellesConnexion::InternetAutorise(); Afficher(EEcranMenu::Heberger); }) ]
 		];
 }
 TSharedRef<SWidget> SMenuChelles::BoutonOnglet(const FText& Texte, EOngletOptions Cible)

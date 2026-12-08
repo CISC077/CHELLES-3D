@@ -15,6 +15,10 @@
 set -euo pipefail
 
 PORT=7777
+# 08/12/2026 V8.1 : SERVEUR OFFICIEL = 6 joueurs (+1 place gardee pour le createur du jeu) et 6 spectateurs.
+# Le tri fin (6 joueurs, spectateurs) est fait par le jeu lui-meme (plugin ChellesMenu, AHoteChelles).
+JOUEURS_MAX=7
+SPECTATEURS_MAX=6
 CARTE=/Game/Maps/Rachid
 BASE=/opt/chelles3d
 SERVICE=chelles3d
@@ -87,7 +91,7 @@ Type=simple
 User=chelles
 Group=chelles
 WorkingDirectory=${BASE}/serveur
-ExecStart=${LANCEUR} ${CARTE} -port=${PORT} -log -unattended -ini:Engine:[Core.Log]:LogScript=Error -ini:Engine:[Core.Log]:LogSkinnedMeshComp=Error
+ExecStart=${LANCEUR} ${CARTE}?MaxPlayers=${JOUEURS_MAX}?MaxSpectators=${SPECTATEURS_MAX} -port=${PORT} -log -unattended -ini:Engine:[Core.Log]:LogScript=Error -ini:Engine:[Core.Log]:LogSkinnedMeshComp=Error
 Restart=on-failure
 RestartSec=15
 LimitNOFILE=65536
@@ -132,7 +136,7 @@ if ss -uln | grep -q ":${PORT} "; then
   IP=$(hostname -I | awk '{print $1}')
   vert "=============================================="
   vert " SERVEUR CHELLES 3D EN LIGNE"
-  vert " Dans le jeu : MULTI-PLAYER > ADRESSE IP SERVEUR > ${IP}"
+  vert " Dans le jeu : SERVEURS > SERVEUR OFFICIEL (6 joueurs maximum)"
   vert "=============================================="
 else
   rouge "Le serveur n'ecoute pas encore sur le port ${PORT}."

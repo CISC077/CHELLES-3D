@@ -32,12 +32,21 @@ struct FPartieInternet
 	bool bPrive = false;
 	bool bAccord = true;
 	bool bPvp = true;
+	// 08/12/2026 V8.1 : serveur officiel du VPS + spectateurs
+	bool bOfficiel = false;
+	int32 Spectateurs = 0;
 };
 
 namespace ChellesConnexion
 {
 	/** 6 joueurs maximum par partie (l'hote compris). Le createur du jeu a une place en plus. */
 	constexpr int32 JoueursMax = 6;
+	/** 08/12/2026 V8.1 : spectateurs (REGARDER sans jouer), en plus des 6 joueurs. */
+	constexpr int32 SpectateursMax = 6;
+
+	/** 08/12/2026 V8.1 : le serveur dedie du VPS = SERVEUR OFFICIEL (Internet, public, sans accord). */
+	CHELLESMENU_API void ReglerOfficiel();
+	CHELLESMENU_API bool EstOfficiel();
 
 	/** Empreinte d'un mot de passe (jamais le mot de passe lui-meme). Vide si le mot de passe est vide. */
 	CHELLESMENU_API FString Empreinte(const FString& MotDePasse);
@@ -99,6 +108,10 @@ public:
 	UPROPERTY(Replicated)
 	FString Texte;
 
+	/** 08/12/2026 V8.1 : joueur venu REGARDER (SpectatorOnly=1) : pas de corps, ne prend pas de place. */
+	UPROPERTY(ReplicatedUsing = OnRep_Etat)
+	bool bSpectateur = false;
+
 	UFUNCTION()
 	void OnRep_Defi();
 
@@ -116,7 +129,9 @@ public:
 	FString NomJoueur() const;
 	bool EstCreateur() const { return bCreateur; }
 	/** Compte dans les 6 places (en attente ou accepte, et pas le createur). */
-	bool OccupeUnePlace() const { return !bCreateur && (Etat == 1 || Etat == 2); }
+	bool OccupeUnePlace() const { return !bCreateur && !bSpectateur && (Etat == 1 || Etat == 2); }
+	/** Spectateur entre (ou en train d'entrer). */
+	bool EstSpectateurPresent() const { return bSpectateur && (Etat == 0 || Etat == 2); }
 	double DebutAttente = 0.0;
 
 private:
@@ -127,6 +142,10 @@ private:
 	bool bCache = false;
 	FString NomAffiche;
 	void Cacher(bool bOui);
+	/** Serveur : un spectateur ne doit jamais avoir de corps (un autre plugin peut lui en redonner un). */
+	void GarderSpectateur();
+	/** Client : deplacement du spectateur au clavier AZERTY (Z avance, Q gauche). */
+	void VolerSpectateur();
 
 	// ---- cote joueur qui arrive
 	TSharedPtr<SWidget> Ecran;
@@ -159,10 +178,15 @@ public:
 	bool VerifierPreuve(const FString& LeDefi, const FString& PreuveClient, bool& bCreateur) const;
 	/** Joueurs qui occupent une place (hote compris), sans compter Exclu. */
 	int32 PlacesPrises(const AGardienChelles* Exclu) const;
+	/** 08/12/2026 V8.1 : spectateurs presents. */
+	int32 Spectateurs(const AGardienChelles* Exclu) const;
+	/** Serveur dedie du VPS (aucun joueur sur la machine elle-meme). */
+	bool EstServeurDedie() const { return bDedie; }
 	void Info(const FString& Texte, float Secondes = 8.f);
 
 private:
 	bool bActif = false;
+	bool bDedie = false;
 	void Activer();
 	void SurConnexion(AGameModeBase* Mode, APlayerController* Nouveau);
 	void SurDepart(AGameModeBase* Mode, AController* Parti);

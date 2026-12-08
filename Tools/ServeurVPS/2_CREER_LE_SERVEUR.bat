@@ -67,6 +67,12 @@ if exist "D:\" set "SORTIE=D:\CHELLES3D_SERVEUR"
 set "VERSION=C"
 set "OPTIONS_CLIENT=-platform=Win64 -clientconfig=Shipping"
 set "CUISSON=-cook"
+rem 08/12/2026 V8.1 : numero de version du jeu ET du serveur (doivent etre identiques,
+rem sinon le serveur officiel n'apparait pas dans la LISTE DES SERVEURS).
+rem Il est ecrit dans Tools\ServeurVPS\version_reseau.txt (une seule ligne, ex : 8.1.0).
+set "VERSION_JEU=8.1.0"
+if exist "%ICI%version_reseau.txt" set /p VERSION_JEU=<"%ICI%version_reseau.txt"
+echo Version du jeu et du serveur : %VERSION_JEU%
 echo.
 echo Fabrication : serveur Linux du VPS + JEU COMPLET Windows reseau
 echo Dossier : %SORTIE%
@@ -81,7 +87,7 @@ if exist "%APPDATA%\Unreal Engine\AutomationTool\Logs" rmdir /s /q "%APPDATA%\Un
 set "PREPA=%ICI%..\JeuComplet\preparer_config.ps1"
 if /i "%VERSION%"=="C" (
     if exist "%PREPA%" (
-        powershell -NoProfile -ExecutionPolicy Bypass -File "%PREPA%" -Mode Complet -Projet "%PROJET%"
+        powershell -NoProfile -ExecutionPolicy Bypass -File "%PREPA%" -Mode Complet -Projet "%PROJET%" -Version %VERSION_JEU% -Titre "CHELLES 3D - Version %VERSION_JEU%"
     ) else (
         echo Tools\JeuComplet\preparer_config.ps1 introuvable : ce sera la DEMO.
     )
@@ -121,6 +127,16 @@ echo.
 echo ===== Etape 2/3 : ajout des fichiers lus par les plugins (repliques, rues, voix)
 call :AJOUTER "%SERVEUR%\FPS_Chelles"
 if exist "%SORTIE%\WindowsNoEditor" call :AJOUTER "%SORTIE%\WindowsNoEditor\FPS_Chelles"
+rem 08/12/2026 V8.1 : aucun code VIP en clair dans le jeu Windows a donner aux joueurs
+if exist "%SORTIE%\WindowsNoEditor\FPS_Chelles" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%PROJET%\Tools\Version8\nettoyer_vip_exporte.ps1" -Jeu "%SORTIE%\WindowsNoEditor\FPS_Chelles"
+    if errorlevel 1 (
+        echo ARRET : le fichier VIP du jeu Windows n'a pas pu etre nettoye. Ne donne pas ce jeu.
+        pause
+        exit /b 1
+    )
+    if exist "%SORTIE%\WindowsNoEditor\FPS_Chelles\Saved\ChellesVIP_Dons.txt" del /q "%SORTIE%\WindowsNoEditor\FPS_Chelles\Saved\ChellesVIP_Dons.txt"
+)
 
 echo.
 echo ===== Etape 3/3 : archive a envoyer sur le VPS
@@ -134,7 +150,7 @@ if errorlevel 1 (
 copy /y "%ICI%VPS\installer_serveur.sh" "%SORTIE%\" >nul
 for /f %%G in ('powershell -NoProfile -Command "[math]::Round((Get-Item -LiteralPath '%SORTIE%\CHELLES3D_Serveur_Linux.tar.gz').Length/1GB,2)"') do set "TAILLE=%%G"
 > "%ICI%Dernier_serveur.txt" (
-    echo Serveur cree le %date% %time%
+    echo Serveur cree le %date% %time% ^(version %VERSION_JEU%^)
     echo Archive : %SORTIE%\CHELLES3D_Serveur_Linux.tar.gz ^(%TAILLE% Go^)
     echo Jeu Windows : %SORTIE%\WindowsNoEditor
 )

@@ -40,7 +40,8 @@ private:
 		// 06/12/2026 VERSION 7 : VIP deja payes sur ce PC (la touche K les propose sans repasser par le lobby)
 		ChellesHabillage::ChargerCodesDonateurs();
 		// 03/12/2026 VERSION 6 : sur le PC qui heberge, le "portier" (mot de passe, accord, 6 joueurs, liste Internet)
-		if (Monde->GetNetMode() != NM_Client && Monde->GetNetMode() != NM_DedicatedServer && !AHoteChelles::Trouver(Monde))
+		// 08/12/2026 V8.1 : aussi sur le serveur dedie du VPS (SERVEUR OFFICIEL : 6 joueurs + spectateurs, liste Internet)
+		if (Monde->GetNetMode() != NM_Client && !AHoteChelles::Trouver(Monde))
 		{
 			FActorSpawnParameters ParamsHote;
 			ParamsHote.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;

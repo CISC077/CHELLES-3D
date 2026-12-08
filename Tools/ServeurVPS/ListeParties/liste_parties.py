@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # CHELLES 3D - VERSION 6 (03/12/2026) : liste des parties Internet.
+# 08/12/2026 V8.1 : champ "officiel" (serveur du VPS en tete) et "spectateurs".
 # Les joueurs qui hebergent une partie l'annoncent ici toutes les 30 secondes ;
 # le bouton SEARCH du jeu lit la liste. Rien d'autre n'est garde (pas de mot de passe).
 # Ecoute sur 127.0.0.1:8098, nginx renvoie http://51.178.54.208/parties/... ici.
@@ -21,6 +22,8 @@ from urllib.parse import urlparse, parse_qs
 DUREE_VIE = 75          # secondes sans nouvelle annonce -> la partie disparait
 MAX_PARTIES = 500
 MAX_PAR_IP = 4
+# 08/12/2026 V8.1 : seul le serveur dedie du VPS lui-meme peut se dire "SERVEUR OFFICIEL"
+IP_OFFICIELLES = ("51.178.54.208", "127.0.0.1", "::1")
 TAILLE_MAX = 4096
 
 parties = {}            # cle -> dict
@@ -144,11 +147,11 @@ class Gestion(BaseHTTPRequestHandler):
             with verrou:
                 nettoyer()
                 liste = [
-                    {k: v for k, v in partie.items() if k not in ("cle", "vu")}
+                    dict({k: v for k, v in partie.items() if k not in ("cle", "vu", "ip_publique")}, ip=partie.get("ip_publique", partie["ip"]))
                     for partie in parties.values()
                     if not version or partie["version"] == version
                 ]
-            liste.sort(key=lambda x: (x["prive"], -x["joueurs"], x["nom"].lower()))
+            liste.sort(key=lambda x: (not x.get("officiel"), x["prive"], -x["joueurs"], x["nom"].lower()))
             self.repondre(200, {"parties": liste, "total": len(liste)})
         elif p == "/etat":
             with verrou:
@@ -208,7 +211,11 @@ class Gestion(BaseHTTPRequestHandler):
                 "nom": texte(donnees.get("nom"), 24) or "Joueur",
                 "ip": ip,
                 "port": entier(donnees.get("port"), 1, 65535, 7777),
-                "joueurs": entier(donnees.get("joueurs"), 1, 7, 1),
+                "joueurs": entier(donnees.get("joueurs"), 0, 7, 1),
+                "spectateurs": entier(donnees.get("spectateurs"), 0, 12, 0),
+                "officiel": bool(donnees.get("officiel")) and ip in IP_OFFICIELLES,
+                # le serveur officiel peut se voir en 127.0.0.1 : les joueurs doivent recevoir l'adresse publique
+                "ip_publique": IP_OFFICIELLES[0] if (bool(donnees.get("officiel")) and ip in IP_OFFICIELLES) else ip,
                 "max": entier(donnees.get("max"), 2, 6, 6),
                 "prive": bool(donnees.get("prive")),
                 "accord": bool(donnees.get("accord")),

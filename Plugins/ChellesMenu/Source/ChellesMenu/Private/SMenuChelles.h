@@ -199,10 +199,10 @@ private:
 	TSharedRef<SWidget> EcranHeberger();
 	TSharedRef<SWidget> ChampMotDePasse(TSharedPtr<SEditableTextBox>& Champ, FString& Texte, const FString& Indice);
 	void CreerPartie();
-	void RejoindreListe(int32 Index);
+	void RejoindreListe(int32 Index, bool bSpectateur = false);
 	bool bHebergerInternet = false;
 	bool bHotePrive = false;
-	bool bHoteAccord = true;
+	bool bHoteAccord = false; // 08/12/2026 V8.1 : public = tout le monde entre sans attendre (l'hote peut remettre OUI)
 	FString TexteMdpHote;
 	FString TexteMdpRejoindre;
 	TSharedPtr<SEditableTextBox> ChampMdpHote;

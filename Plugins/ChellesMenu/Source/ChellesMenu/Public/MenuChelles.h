@@ -38,6 +38,10 @@ struct FPartieTrouvee
 	FString Adresse;          // ip:port (Internet)
 	bool bPrive = false;      // mot de passe demande
 	bool bAccord = false;     // l'hote accepte chaque joueur
+	// 08/12/2026 V8.1
+	bool bOfficiel = false;   // SERVEUR OFFICIEL du VPS
+	int32 Spectateurs = 0;    // joueurs qui REGARDENT
+	bool EstPlein() const { return Places > 0 && Joueurs >= Places; }
 };
 
 /**
@@ -105,8 +109,11 @@ public:
 	/** 03/12/2026 VERSION 6 : heberger sur Internet (annonce sur la liste du VPS) ou en LAN. Reglages : ChellesConnexion::ReglerHote. */
 	void Heberger(bool bInternet);
 	void Rechercher();
-	void RejoindrePartie(int32 IndexDansListe);
-	void RejoindreIP(const FString& Adresse);
+	/** 08/12/2026 V8.1 : bSpectateur = REGARDER sans jouer (URL ?SpectatorOnly=1). */
+	void RejoindrePartie(int32 IndexDansListe, bool bSpectateur = false);
+	void RejoindreIP(const FString& Adresse, bool bSpectateur = false);
+	/** 08/12/2026 V8.1 : la ligne du SERVEUR OFFICIEL dans la derniere recherche (nullptr si absent). */
+	const FPartieTrouvee* PartieOfficielle() const;
 
 	bool RechercheEnCours() const { return bRechercheEnCours; }
 	bool RechercheFaite() const { return bRechercheFaite; }
@@ -145,6 +152,8 @@ private:
 	void Creer();
 	void Joindre();
 	void Connecter(const FString& Adresse);
+	/** 08/12/2026 V8.1 : la prochaine connexion se fait en spectateur. */
+	bool bSpectateurDemande = false;
 	void FinDestruction(FName Nom, bool bOk);
 	void FinCreation(FName Nom, bool bOk);
 	void FinRecherche(bool bOk);
