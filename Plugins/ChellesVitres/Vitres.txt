@@ -1,0 +1,77 @@
+﻿# CHELLES 3D - Reglages des VITRES CASSABLES (fenetres, vitrines, vitres des vehicules)
+# Modifiez avec le Bloc-notes puis relancez le jeu (ou console touche ² : Chelles.Vitres Relire).
+# Pas besoin de recompiler. Les lignes qui commencent par # sont des commentaires.
+#
+# Pour TESTER en jeu (console touche ²), en visant une vitre :
+#   Chelles.Vitres Quoi      -> dit si ce que vous visez est reconnu comme du verre (et le nom du materiau)
+#   Chelles.Vitres Tester    -> casse ce que vous visez
+#   Chelles.Vitres Reparer   -> repare toutes les vitres tout de suite
+#   Chelles.Vitres Info      -> etat
+#   Chelles.Vitres 0 / 1     -> couper / remettre
+
+# Oui = actif, Non = le plugin ne fait rien
+Actif=Oui
+
+# =========================== QU'EST-CE QU'UNE VITRE ? ===========================
+# Un objet est une vitre si le NOM de son materiau contient un de ces mots (separes par des virgules)
+MotsVitre=Glass, Verre, Vitre, Vitrage, Windshield, Windscreen, ParBrise, Pare_Brise
+# Oui = tout materiau TRANSPARENT (comme le verre) compte aussi comme une vitre
+VerreTransparent=Oui
+# Jamais une vitre si le nom du materiau contient un de ces mots (eau, feu, effets, facades photo...)
+MotsExclus=Frame, Cadre, Chassis, Water, Ocean, Vague, Fog, Brouillard, Snow, Neige, Cloud, Nuage, Fire, Flame, Flamme, Smoke, Fumee, Holo, Shield, Bouclier, Ghost, Fantome, Particle, Decal, Light, Lumiere, Glow, Neon, Laser, Beam, Energy, Magic, Portal, Cheveu, Pluie, Flaque, Puddle, Bubble, Bulle, Facade, Photo, Sprite, Paper, Logo, Affiche, Plasma, Electric, Lightning, Foudre, GodRay, RoadLine, Marking, Marquage, Shadow, Ombre, Grass, Herbe, Leaf, Leaves, Feuille, Foliage, Flower, Fleur, Mist, Dust, Poussiere, Trail, Moon, Lune
+# Les Sprites (facades photo), les personnages et ces objets ne sont JAMAIS touches (morceaux du nom de la classe)
+ClassesExclues=Horse, Cheval, Motoneige, Snowmobile, Jetski, Trottinette
+
+# =========================== CASSE ===========================
+# Une vitre plus petite que ca (metres) casse ENTIEREMENT au 1er coup (fenetre, vitrine, porte vitree)
+TailleVitreMax=4
+# Une vitre plus grande (facade vitree d'immeuble) : d'abord des fissures, elle casse a ce coup-la
+CoupsGrandeVitre=3
+
+# =========================== VEHICULES ===========================
+# Oui = les vitres des voitures, bus, police... cassent quand on tire dans le haut du vehicule
+Vehicules=Oui
+# Nombre de coups avant que toutes les vitres du vehicule cassent (1 = au premier coup)
+CoupsVehicule=1
+ClassesVehicules=WheeledVehicle, VehiculeCirculation, VoitureTouchee, Vehicle, Voiture, _Car, Car_, Bus, Police, Quad, Navette, Bugatti
+
+# =========================== EXPLOSIONS ===========================
+# Les vitres autour d'une explosion (bazooka, grenade, roquette...) cassent aussi : rayon en metres
+RayonExplosion=6
+ProjectilesExplosifs=Rocket, Roquette, Grenade, Bazooka, Missile, Explos
+
+# =========================== EFFETS ===========================
+# Eclats de verre qui tombent par terre
+Eclats=Oui
+NombreEclats=14
+# Secondes avant que les eclats disparaissent
+DureeEclats=6
+# Eclats en meme temps au maximum (pour que le jeu reste fluide)
+MaxEclats=120
+# Fissure en etoile la ou la balle a touche
+Fissures=Oui
+TailleFissure=45
+MaxFissures=150
+
+# =========================== REPARATION ===========================
+# Les vitres cassees se reparent toutes seules apres ce nombre de minutes (0 = jamais)...
+ReparationMinutes=5
+# ... mais seulement quand aucun joueur n'est a moins de tant de metres (on ne les voit pas se reparer)
+DistanceReparation=40
+
+# =========================== SONS ET MATERIAUX ===========================
+# Sons (plusieurs separes par ; un au hasard a chaque vitre). Aucun = pas de son.
+SonsBrise=/Game/Chelles/Vitres/S_Vitre_Brisee_1 ; /Game/Chelles/Vitres/S_Vitre_Brisee_2 ; /Game/Chelles/Vitres/S_Vitre_Brisee_3
+SonFissure=/Game/Chelles/Vitres/S_Vitre_Fissure
+VolumeSons=1.0
+# Distance (metres) a laquelle on entend encore une vitre qui casse
+DistanceSons=50
+# Materiau "vitre partie" (invisible : il ne reste que le cadre) et materiau de la fissure
+MateriauCasse=/Game/Chelles/Vitres/M_Vitre_Cassee
+MateriauFissure=/Game/Chelles/Vitres/M_Vitre_Fissure
+# Effet de particules en plus des eclats (chemin d'un ParticleSystem), Aucun = rien
+EffetCasse=Aucun
+
+# =========================== TIR ===========================
+# Portee (metres) des armes du kit FPS_Game pour casser une vitre
+PorteeTir=150
