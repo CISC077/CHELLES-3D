@@ -1,0 +1,1 @@
+Fichiers binaires (FBX, WAV, apercus) : sur le PC dans Tools\Trottinette et dans les fichiers du projet (Git LFS indisponible depuis le cloud).
