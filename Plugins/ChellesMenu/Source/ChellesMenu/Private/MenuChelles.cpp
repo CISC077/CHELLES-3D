@@ -1,9 +1,11 @@
 // CHELLES 3D - Menu de demarrage : logique (pause, Solo, Quitter, multijoueur LAN)
 #include "MenuChelles.h"
+#include "ConnexionChelles.h"
 
 #include "SMenuChelles.h"
 #include "SChatChelles.h"
 #include "ChatChelles.h"
+#include "HabillageChelles.h"
 
 #include "Components/AudioComponent.h"
 #include "Styling/CoreStyle.h"
@@ -28,6 +30,12 @@
 #include "SocketSubsystem.h"
 #include "TimerManager.h"
 #include "UObject/Package.h"
+#include "UObject/UObjectIterator.h"
+#include "Blueprint/UserWidget.h"
+#include "HAL/IConsoleManager.h"
+#include "EngineUtils.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 namespace
 {
@@ -102,11 +110,22 @@ void AMenuChelles::BeginPlay()
 	}
 
 	ChellesOptions::AppliquerAuDemarrage(Monde);
+	// Test automatique du soir (Tools\Testeur, plugin ChellesTesteur) : pas de menu, on part directement en SOLO.
+	if (FParse::Param(FCommandLine::Get(), TEXT("ChellesTest")))
+	{
+		bSoloAuto = true;
+	}
 
 	const ENetMode Mode = Monde->GetNetMode();
 	if (Mode == NM_DedicatedServer)
 	{
 		return;
+	}
+	// Echap en jeu : on remplace l'ancien menu gris et blanc W_Pause (FPS_Game) par ce menu.
+	// Minuterie du moteur (et pas Tick) : elle tourne aussi quand le jeu est en pause.
+	if (!HSurveillancePause.IsValid())
+	{
+		HSurveillancePause = FTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &AMenuChelles::SurveillerPause), 0.05f);
 	}
 	UGameInstance* Instance = GetGameInstance();
 	const bool bDejaVu = Instance && GInstanceDejaVue.Get() == Instance;
@@ -129,6 +148,11 @@ void AMenuChelles::EndPlay(const EEndPlayReason::Type Raison)
 	if (UWorld* Monde = GetWorld())
 	{
 		Monde->GetTimerManager().ClearTimer(Minuterie);
+	}
+	if (HSurveillancePause.IsValid())
+	{
+		FTicker::GetCoreTicker().RemoveTicker(HSurveillancePause);
+		HSurveillancePause.Reset();
 	}
 	RetirerDelegues();
 	RetirerChat();
@@ -164,8 +188,24 @@ void AMenuChelles::Attendre()
 	if (bOuvrirLeMenu)
 	{
 		bOuvrirLeMenu = false;
+		if (bSoloAuto)
+		{
+			UE_LOG(LogTemp, Display, TEXT("[Menu] Test automatique : depart direct en SOLO."));
+			Solo();
+			return;
+		}
 		Ouvrir();
 	}
+}
+
+void AMenuChelles::SoloDesQuePret()
+{
+	if (bOuvert)
+	{
+		Solo();
+		return;
+	}
+	bSoloAuto = true;
 }
 
 void AMenuChelles::Ouvrir()
@@ -180,6 +220,8 @@ void AMenuChelles::Ouvrir()
 
 	Widget = SNew(SMenuChelles).Menu(this);
 	Vue->AddViewportWidgetContent(Widget.ToSharedRef(), 1000);
+	// L'ecran HABILLAGE (bouton JOUER) a besoin du catalogue : on le charge pendant que le joueur lit le menu.
+	ChellesHabillage::PrechargerCatalogue();
 
 	bOuvert = true;
 	// Cache les messages techniques en haut a gauche (texture pool, passants...) pendant le menu
@@ -188,7 +230,11 @@ void AMenuChelles::Ouvrir()
 		GEngine->bEnableOnScreenDebugMessagesDisplay = false;
 	}
 	ModeInterface();
-	Joueur->SetPause(true);
+	// Menu PAUSE en multijoueur : on ne met pas la partie des autres joueurs en pause.
+	if (!bEnPause || Monde->GetNetMode() == NM_Standalone)
+	{
+		Joueur->SetPause(true);
+	}
 
 	if (USoundBase* SonCharge = PisteDe(MusiquesMenu, PisteMenu, TEXT("/Game/Sounds/Music/Vehicle_Race_Cue.Vehicle_Race_Cue")))
 	{
@@ -203,6 +249,12 @@ void AMenuChelles::Ouvrir()
 		}
 	}
 
+	// VERSION 6 : raison du refus donnee par l'hote (mot de passe, partie pleine, refus...)
+	const FString Refus = ChellesConnexion::PrendreMessage();
+	if (!Refus.IsEmpty())
+	{
+		GMessageEchec = Refus;
+	}
 	if (!GMessageEchec.IsEmpty())
 	{
 		Message(GMessageEchec);
@@ -249,6 +301,7 @@ void AMenuChelles::Fermer(bool bReprendreLeJeu)
 
 	const bool bEtaitOuvert = bOuvert;
 	bOuvert = false;
+	bEnPause = false;
 	if (!bReprendreLeJeu || !bEtaitOuvert)
 	{
 		return;
@@ -266,6 +319,59 @@ void AMenuChelles::Solo()
 	Fermer(true);
 	LancerMusiqueJeu();
 	DebutSolo = FPlatformTime::Seconds();
+	LancerModeLobby();
+}
+
+void AMenuChelles::LancerModeLobby()
+{
+	// Le lobby a ecrit le mode choisi ; c'est ChellesRaccourcis qui pilote la roue des modes (console, pas de lien entre plugins)
+	UWorld* Monde = GetWorld();
+	FString Mode;
+	if (GConfig)
+	{
+		GConfig->GetString(TEXT("ChellesLobby"), TEXT("ModeDepart"), Mode, GGameUserSettingsIni);
+	}
+	Mode.TrimStartAndEndInline();
+	if (Mode.IsEmpty() || !Monde || !GEngine || !IConsoleManager::Get().FindConsoleObject(TEXT("Chelles.Raccourcis")))
+	{
+		return;
+	}
+	GEngine->Exec(Monde, *FString::Printf(TEXT("Chelles.Raccourcis Mode %s"), *Mode));
+}
+
+void AMenuChelles::SandBox()
+{
+	Fermer(true);
+	LancerMusiqueJeu();
+	// Pas de DebutSolo : le joueur est deplace dans la zone SANDBOX, ce n'est pas un depart a memoriser
+	LancerModeLobby();
+	if (UWorld* Monde = GetWorld())
+	{
+		if (GEngine)
+		{
+			GEngine->Exec(Monde, TEXT("Chelles.SandBox 1"));
+		}
+	}
+}
+
+void AMenuChelles::Construction(bool bActiver)
+{
+	// En pause : on reprend la partie en cours. Au demarrage : partie solo comme JOUER.
+	if (EnPause())
+	{
+		Reprendre();
+	}
+	else
+	{
+		Solo();
+	}
+	if (UWorld* Monde = GetWorld())
+	{
+		if (GEngine)
+		{
+			GEngine->Exec(Monde, bActiver ? TEXT("Chelles.Construction 1") : TEXT("Chelles.Construction 0"));
+		}
+	}
 }
 
 void AMenuChelles::MemoriserDepart()
@@ -354,8 +460,9 @@ void AMenuChelles::LancerMusiqueJeu()
 	}
 	// Touches de la musique (libres dans le projet : + et - servent deja a la roue)
 	EnableInput(Joueur);
-	if (InputComponent)
+	if (InputComponent && !bTouchesJeu)
 	{
+		bTouchesJeu = true;
 		InputComponent->BindKey(EKeys::PageUp, IE_Pressed, this, &AMenuChelles::MusiquePlus);
 		InputComponent->BindKey(EKeys::PageDown, IE_Pressed, this, &AMenuChelles::MusiqueMoins);
 		InputComponent->BindKey(EKeys::N, IE_Pressed, this, &AMenuChelles::MusiqueCouper);
@@ -518,6 +625,207 @@ void AMenuChelles::AnnoncerMusique()
 			: FString::Printf(TEXT("Musique : %d %%  (Page Haut / Page Bas, N = couper, Fin = suivante)"), FMath::RoundToInt(ChellesOptions::VolumeMusique() * 100.f));
 		GEngine->AddOnScreenDebugMessage(77010, 2.5f, FColor(0, 240, 255), Texte);
 	}
+}
+
+void AMenuChelles::OuvrirPause()
+{
+	if (bOuvert)
+	{
+		ModeInterface();
+		return;
+	}
+	bEnPause = true;
+	Ouvrir();
+	if (!bOuvert)
+	{
+		bEnPause = false;
+	}
+}
+
+void AMenuChelles::Reprendre()
+{
+	Fermer(true);
+}
+
+void AMenuChelles::OuvrirHabillage()
+{
+	OuvrirPause();
+	if (bOuvert && Widget.IsValid())
+	{
+		Widget->Afficher(EEcranMenu::Habillage);
+	}
+}
+
+namespace
+{
+	/** Console : Chelles.Habillage = ouvre l'ecran HABILLAGE (lobby) en pleine partie (onglet PERSONNAGE du menu ARMEMENTS). */
+	void CommandeHabillage(const TArray<FString>& Arguments, UWorld* Monde)
+	{
+		if (!Monde)
+		{
+			return;
+		}
+		for (TActorIterator<AMenuChelles> It(Monde); It; ++It)
+		{
+			It->OuvrirHabillage();
+			return;
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GCommandeHabillage(
+		TEXT("Chelles.Habillage"),
+		TEXT("Ouvre l'ecran HABILLAGE (personnage) du menu CHELLES 3D en pleine partie"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CommandeHabillage));
+
+	/** Console : Chelles.Menu [Solo|Pause|Reprendre] (utilise par le test automatique, plugin ChellesTesteur). */
+	void CommandeMenu(const TArray<FString>& Arguments, UWorld* Monde)
+	{
+		if (!Monde)
+		{
+			return;
+		}
+		const FString Ordre = Arguments.Num() > 0 ? Arguments[0] : FString();
+		for (TActorIterator<AMenuChelles> It(Monde); It; ++It)
+		{
+			if (Ordre.Equals(TEXT("Solo"), ESearchCase::IgnoreCase))
+			{
+				It->SoloDesQuePret();
+			}
+			else if (Ordre.Equals(TEXT("Pause"), ESearchCase::IgnoreCase))
+			{
+				It->OuvrirPause();
+			}
+			else if (Ordre.Equals(TEXT("Reprendre"), ESearchCase::IgnoreCase))
+			{
+				It->Reprendre();
+			}
+			else
+			{
+				UE_LOG(LogTemp, Display, TEXT("[Menu] Chelles.Menu Solo | Pause | Reprendre"));
+			}
+			return;
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GCommandeMenu(
+		TEXT("Chelles.Menu"),
+		TEXT("Menu CHELLES 3D : Solo = partir en solo, Pause = ouvrir le menu PAUSE, Reprendre = fermer le menu"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CommandeMenu));
+
+	/** 03/12/2026 VERSION 6 - Console : Chelles.Heberger Internet|LAN [Prive=motdepasse] [Accord=0|1] */
+	void CommandeHeberger(const TArray<FString>& Arguments, UWorld* Monde)
+	{
+		if (!Monde)
+		{
+			return;
+		}
+		const bool bInternet = Arguments.Num() > 0 && Arguments[0].Equals(TEXT("Internet"), ESearchCase::IgnoreCase);
+		FString MotDePasse;
+		bool bAccord = true;
+		for (const FString& A : Arguments)
+		{
+			if (A.StartsWith(TEXT("Prive="), ESearchCase::IgnoreCase))
+			{
+				MotDePasse = A.Mid(6);
+			}
+			else if (A.StartsWith(TEXT("Accord="), ESearchCase::IgnoreCase))
+			{
+				bAccord = A.Mid(7) != TEXT("0");
+			}
+		}
+		ChellesConnexion::ReglerHote(bInternet, !MotDePasse.IsEmpty(), MotDePasse, bAccord);
+		for (TActorIterator<AMenuChelles> It(Monde); It; ++It)
+		{
+			It->Heberger(bInternet);
+			return;
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GCommandeHeberger(
+		TEXT("Chelles.Heberger"),
+		TEXT("VERSION 6 : heberger une partie. Chelles.Heberger Internet|LAN [Prive=motdepasse] [Accord=0|1]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CommandeHeberger));
+
+	/** Console : Chelles.Rejoindre <ip[:port]> [motdepasse] */
+	void CommandeRejoindre(const TArray<FString>& Arguments, UWorld* Monde)
+	{
+		if (!Monde || Arguments.Num() == 0)
+		{
+			return;
+		}
+		ChellesConnexion::ReglerMotDePasseClient(Arguments.Num() > 1 ? Arguments[1] : FString());
+		for (TActorIterator<AMenuChelles> It(Monde); It; ++It)
+		{
+			It->RejoindreIP(Arguments[0]);
+			return;
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GCommandeRejoindre(
+		TEXT("Chelles.Rejoindre"),
+		TEXT("VERSION 6 : rejoindre une partie. Chelles.Rejoindre ip[:port] [motdepasse]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CommandeRejoindre));
+
+	/** Console : Chelles.Demande Oui|Non (comme CTRL+O / CTRL+N chez l'hote) */
+	void CommandeDemande(const TArray<FString>& Arguments, UWorld* Monde)
+	{
+		AHoteChelles* Hote = AHoteChelles::Trouver(Monde);
+		if (!Hote)
+		{
+			return;
+		}
+		const TArray<AGardienChelles*> Liste = Hote->Demandes();
+		if (Liste.Num() > 0)
+		{
+			Hote->Repondre(Liste[0], !(Arguments.Num() > 0 && Arguments[0].Equals(TEXT("Non"), ESearchCase::IgnoreCase)));
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GCommandeDemande(
+		TEXT("Chelles.Demande"),
+		TEXT("VERSION 6 : repondre a la plus ancienne demande. Chelles.Demande Oui|Non"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CommandeDemande));
+}
+
+bool AMenuChelles::SurveillerPause(float /*Delta*/)
+{
+	UWorld* Monde = GetWorld();
+	if (!Monde || !Monde->GetGameViewport())
+	{
+		return true;
+	}
+	bool bTrouve = false;
+	for (TObjectIterator<UUserWidget> It; It; ++It)
+	{
+		UUserWidget* Ancien = *It;
+		if (!Ancien || Ancien->IsPendingKill() || Ancien->GetWorld() != Monde || !Ancien->IsInViewport())
+		{
+			continue;
+		}
+		// W_Pause (et W_Settings ouvert depuis lui) : menus gris et blancs de FPS_Game.
+		// Leur bouton "Save & Quit" ouvrait la carte MainMenu, rangee dans _Quarantaine : on restait bloque.
+		const FString Nom = Ancien->GetClass()->GetName();
+		if (Nom.StartsWith(TEXT("W_Pause")) || Nom.StartsWith(TEXT("W_Settings")))
+		{
+			Ancien->RemoveFromParent();
+			bTrouve = true;
+		}
+	}
+	if (!bTrouve)
+	{
+		return true;
+	}
+	UE_LOG(LogTemp, Display, TEXT("[Menu] Echap : ancien menu W_Pause remplace par le menu CHELLES 3D."));
+	// Ecran FIN DE LA DEMO affiche (plugin ChellesDemo) : il garde la main, on n'ouvre rien par-dessous.
+	if (IConsoleVariable* Fin = IConsoleManager::Get().FindConsoleVariable(TEXT("Chelles.DemoFinie")))
+	{
+		if (Fin->GetInt() != 0)
+		{
+			return true;
+		}
+	}
+	OuvrirPause();
+	return true;
 }
 
 void AMenuChelles::Quitter()
@@ -704,12 +1012,19 @@ void AMenuChelles::FinDestruction(FName, bool)
 
 void AMenuChelles::HebergerLAN()
 {
+	Heberger(false);
+}
+
+void AMenuChelles::Heberger(bool bInternet)
+{
+	bHebergerInternet = bInternet && ChellesConnexion::InternetAutorise();
 	if (!Sessions().IsValid())
 	{
-		Message(TEXT("Multijoueur indisponible : le module en ligne d'Unreal n'est pas charg\u00E9."));
+		// Sans module en ligne, on heberge quand meme (rejoindre par ADRESSE IP ou par la liste Internet)
+		FinCreation(NAME_GameSession, true);
 		return;
 	}
-	Message(TEXT("Cr\u00E9ation de ta partie sur le r\u00E9seau local..."));
+	Message(bHebergerInternet ? TEXT("Cr\u00E9ation de ta partie Internet...") : TEXT("Cr\u00E9ation de ta partie sur le r\u00E9seau local..."));
 	TWeakObjectPtr<AMenuChelles> Moi(this);
 	ApresNettoyage([Moi]()
 	{
@@ -729,7 +1044,10 @@ void AMenuChelles::Creer()
 	}
 	FOnlineSessionSettings Reglages;
 	Reglages.bIsLANMatch = true;
-	Reglages.NumPublicConnections = FMath::Clamp(JoueursMax, 2, 64);
+	Reglages.NumPublicConnections = ChellesConnexion::JoueursMax; // VERSION 6 : 6 joueurs maximum
+	Reglages.Set(FName(TEXT("PRIVE")), FString(ChellesConnexion::HotePrive() ? TEXT("1") : TEXT("0")), EOnlineDataAdvertisementType::ViaOnlineServiceAndPing);
+	Reglages.Set(FName(TEXT("ACCORD")), FString(ChellesConnexion::HoteAccord() ? TEXT("1") : TEXT("0")), EOnlineDataAdvertisementType::ViaOnlineServiceAndPing);
+	Reglages.Set(FName(TEXT("NOM")), ChellesConnexion::MonNom(), EOnlineDataAdvertisementType::ViaOnlineServiceAndPing);
 	Reglages.bShouldAdvertise = true;
 	Reglages.bUsesPresence = true;
 	Reglages.bAllowJoinInProgress = true;
@@ -761,19 +1079,79 @@ void AMenuChelles::FinCreation(FName, bool bOk)
 	const FString Carte = CheminCarte();
 	Message(TEXT("Partie cr\u00E9\u00E9e ! Chargement de la carte..."));
 	GRemettreLeJeu = true;
-	UGameplayStatics::OpenLevel(this, FName(*Carte), true, TEXT("listen"));
+	// VERSION 6 : 6 joueurs + une place gardee pour le createur du jeu (le tri est fait par AHoteChelles)
+	UGameplayStatics::OpenLevel(this, FName(*Carte), true, FString::Printf(TEXT("listen?MaxPlayers=%d"), ChellesConnexion::JoueursMax + 1));
+}
+
+void AMenuChelles::Assembler()
+{
+	PartiesTrouvees = PartiesLAN;
+	PartiesTrouvees.Append(PartiesInternet);
+	bRechercheEnCours = bRechercheLAN || bRechercheInternet;
+	if (bRechercheEnCours)
+	{
+		return;
+	}
+	bRechercheFaite = true;
+	const int32 Lan = PartiesLAN.Num();
+	const int32 Net = PartiesInternet.Num();
+	if (Lan + Net == 0)
+	{
+		Message(ChellesConnexion::InternetAutorise()
+			? (bInternetInjoignable ? TEXT("Aucune partie sur ton r\u00E9seau local, et la liste Internet ne r\u00E9pond pas.") : TEXT("Aucune partie trouv\u00E9e (r\u00E9seau local et Internet)."))
+			: TEXT("Aucune partie trouv\u00E9e sur ton r\u00E9seau local."));
+	}
+	else
+	{
+		Message(FString::Printf(TEXT("%d partie(s) trouv\u00E9e(s) : %d sur ton r\u00E9seau local, %d sur Internet."), Lan + Net, Lan, Net));
+	}
 }
 
 void AMenuChelles::Rechercher()
 {
+	if (bRechercheEnCours)
+	{
+		return;
+	}
+	PartiesLAN.Reset();
+	PartiesInternet.Reset();
+	PartiesTrouvees.Reset();
+	bInternetInjoignable = false;
+	// 03/12/2026 VERSION 6 : la liste Internet du VPS (jeu complet seulement)
+	if (ChellesConnexion::InternetAutorise())
+	{
+		bRechercheInternet = true;
+		TWeakObjectPtr<AMenuChelles> Moi(this);
+		ChellesConnexion::ChercherSurInternet([Moi](bool bOk, const TArray<FPartieInternet>& Liste)
+		{
+			if (!Moi.IsValid())
+			{
+				return;
+			}
+			Moi->bRechercheInternet = false;
+			Moi->bInternetInjoignable = !bOk;
+			for (const FPartieInternet& P : Liste)
+			{
+				FPartieTrouvee Partie;
+				Partie.bInternet = true;
+				Partie.Hote = P.Nom;
+				Partie.Adresse = P.Adresse;
+				Partie.Joueurs = P.Joueurs;
+				Partie.Places = P.Places;
+				Partie.bPvp = P.bPvp;
+				Partie.bPrive = P.bPrive;
+				Partie.bAccord = P.bAccord;
+				Moi->PartiesInternet.Add(Partie);
+			}
+			Moi->Assembler();
+			Moi->Rafraichir();
+		});
+	}
 	IOnlineSessionPtr S = Sessions();
 	if (!S.IsValid())
 	{
-		Message(TEXT("Multijoueur indisponible : le module en ligne d'Unreal n'est pas charg\u00E9."));
-		return;
-	}
-	if (bRechercheEnCours)
-	{
+		Assembler();
+		Rafraichir();
 		return;
 	}
 	Recherche = MakeShared<FOnlineSessionSearch>();
@@ -782,9 +1160,9 @@ void AMenuChelles::Rechercher()
 	Recherche->PingBucketSize = 50;
 	Recherche->QuerySettings.Set(SEARCH_PRESENCE, true, EOnlineComparisonOp::Equals);
 
-	PartiesTrouvees.Reset();
+	bRechercheLAN = true;
 	bRechercheEnCours = true;
-	Message(TEXT("Recherche d'une partie CHELLES 3D sur ton r\u00E9seau local..."));
+	Message(ChellesConnexion::InternetAutorise() ? TEXT("Recherche des parties CHELLES 3D (r\u00E9seau local et Internet)...") : TEXT("Recherche d'une partie CHELLES 3D sur ton r\u00E9seau local..."));
 	Rafraichir();
 
 	HRecherche = S->AddOnFindSessionsCompleteDelegate_Handle(
@@ -792,8 +1170,8 @@ void AMenuChelles::Rechercher()
 	if (!S->FindSessions(0, Recherche.ToSharedRef()))
 	{
 		S->ClearOnFindSessionsCompleteDelegate_Handle(HRecherche);
-		bRechercheEnCours = false;
-		Message(TEXT("La recherche n'a pas pu d\u00E9marrer."));
+		bRechercheLAN = false;
+		Assembler();
 		Rafraichir();
 	}
 }
@@ -804,9 +1182,8 @@ void AMenuChelles::FinRecherche(bool bOk)
 	{
 		S->ClearOnFindSessionsCompleteDelegate_Handle(HRecherche);
 	}
-	bRechercheEnCours = false;
-	bRechercheFaite = true;
-	PartiesTrouvees.Reset();
+	bRechercheLAN = false;
+	PartiesLAN.Reset();
 
 	if (Recherche.IsValid())
 	{
@@ -822,45 +1199,64 @@ void AMenuChelles::FinRecherche(bool bOk)
 			FPartieTrouvee Partie;
 			Partie.Index = i;
 			Partie.Hote = Resultat.Session.OwningUserName;
+			FString Valeur;
+			if (Resultat.Session.SessionSettings.Get(FName(TEXT("NOM")), Valeur) && !Valeur.IsEmpty())
+			{
+				Partie.Hote = Valeur;
+			}
 			Partie.Places = Resultat.Session.SessionSettings.NumPublicConnections;
 			Partie.Joueurs = FMath::Max(1, Partie.Places - Resultat.Session.NumOpenPublicConnections);
 			Partie.Ping = Resultat.PingInMs;
 			FString Pvp;
 			Resultat.Session.SessionSettings.Get(ClePvp, Pvp);
 			Partie.bPvp = (Pvp != TEXT("0"));
-			PartiesTrouvees.Add(Partie);
+			Valeur.Reset();
+			Resultat.Session.SessionSettings.Get(FName(TEXT("PRIVE")), Valeur);
+			Partie.bPrive = (Valeur == TEXT("1"));
+			Valeur.Reset();
+			Resultat.Session.SessionSettings.Get(FName(TEXT("ACCORD")), Valeur);
+			Partie.bAccord = (Valeur == TEXT("1"));
+			PartiesLAN.Add(Partie);
 		}
 	}
-	PartiesTrouvees.Sort([](const FPartieTrouvee& A, const FPartieTrouvee& B) { return A.Ping < B.Ping; });
-
-	if (!bOk)
-	{
-		Message(TEXT("La recherche a \u00E9chou\u00E9."));
-	}
-	else if (PartiesTrouvees.Num() == 0)
-	{
-		Message(TEXT("Aucune partie trouv\u00E9e sur ton r\u00E9seau local."));
-	}
-	else
-	{
-		Message(FString::Printf(TEXT("%d partie(s) trouv\u00E9e(s) sur ton r\u00E9seau local."), PartiesTrouvees.Num()));
-	}
+	PartiesLAN.Sort([](const FPartieTrouvee& A, const FPartieTrouvee& B) { return A.Ping < B.Ping; });
+	Assembler();
 	Rafraichir();
 }
 
 void AMenuChelles::RejoindrePartie(int32 IndexDansListe)
 {
-	if (!Recherche.IsValid() || !PartiesTrouvees.IsValidIndex(IndexDansListe))
+	if (!PartiesTrouvees.IsValidIndex(IndexDansListe))
 	{
 		return;
 	}
-	const int32 Index = PartiesTrouvees[IndexDansListe].Index;
+	const FPartieTrouvee& Choisie = PartiesTrouvees[IndexDansListe];
+	if (Choisie.bInternet)
+	{
+		// 03/12/2026 VERSION 6 : partie de la liste Internet -> connexion directe a son adresse
+		Message(FString::Printf(TEXT("Connexion \u00E0 la partie de %s (Internet)..."), *Choisie.Hote));
+		const FString Adresse = Choisie.Adresse;
+		TWeakObjectPtr<AMenuChelles> Moi(this);
+		ApresNettoyage([Moi, Adresse]()
+		{
+			if (Moi.IsValid())
+			{
+				Moi->Connecter(Adresse);
+			}
+		});
+		return;
+	}
+	if (!Recherche.IsValid())
+	{
+		return;
+	}
+	const int32 Index = Choisie.Index;
 	if (!Recherche->SearchResults.IsValidIndex(Index))
 	{
 		return;
 	}
 	PartieChoisie = Recherche->SearchResults[Index];
-	Message(FString::Printf(TEXT("Connexion \u00E0 la partie de %s..."), *PartiesTrouvees[IndexDansListe].Hote));
+	Message(FString::Printf(TEXT("Connexion \u00E0 la partie de %s..."), *Choisie.Hote));
 	TWeakObjectPtr<AMenuChelles> Moi(this);
 	ApresNettoyage([Moi]()
 	{
