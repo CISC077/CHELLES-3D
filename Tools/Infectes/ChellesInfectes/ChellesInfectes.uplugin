@@ -1,0 +1,20 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "1.0",
+	"FriendlyName": "Chelles Scientifiques Infectes",
+	"Description": "Scientifiques infectes et contamines (combinaison jaune ou noire, casque en feu) qui rodent devant les entrees d'immeubles et dans les forets. Des qu'ils voient un joueur ils courent l'attaquer et lancent des boules de feu (3 boules = mort). Tete = mort, corps = 3 balles, comme les zombies. Solo et multijoueur (le serveur decide).",
+	"Category": "Chelles 3D",
+	"CreatedBy": "CHELLES 3D",
+	"EnabledByDefault": true,
+	"CanContainContent": false,
+	"IsBetaVersion": false,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "ChellesInfectes",
+			"Type": "Runtime",
+			"LoadingPhase": "Default"
+		}
+	]
+}
