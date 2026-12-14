@@ -756,7 +756,7 @@ FName AScientifiqueInfecte::OsTete() const
 	{
 		return NAME_None;
 	}
-	const FReferenceSkeleton& Os = Peau->RefSkeleton;
+	const FReferenceSkeleton& Os = Peau->GetRefSkeleton();
 	for (int32 i = 0; i < Os.GetNum(); ++i)
 	{
 		const FString Nom = Os.GetBoneName(i).ToString().ToLower();
@@ -1278,8 +1278,8 @@ void AScientifiqueInfecte::CourirVers(const FVector& LeBut, float Vitesse)
 bool AScientifiqueInfecte::Voit(APawn* Joueur, APlayerController* PC) const
 {
 	const FVector Oeil = GetActorLocation() + FVector(0.f, 0.f, TailleCm * 0.4f);
-	const FVector Cible = Joueur->GetPawnViewLocation();
-	const FVector Vers = Cible - Oeil;
+	const FVector Vise = Joueur->GetPawnViewLocation();
+	const FVector Vers = Vise - Oeil;
 	const float Distance = Vers.Size();
 	if (Distance > Reglages.DistanceVue * 100.f && Distance > Reglages.DistanceSentir * 100.f)
 	{
@@ -1299,7 +1299,7 @@ bool AScientifiqueInfecte::Voit(APawn* Joueur, APlayerController* PC) const
 	Params.AddIgnoredActor(Joueur);
 	Params.AddIgnoredActor(this);
 	FHitResult Obstacle;
-	return !GetWorld()->LineTraceSingleByChannel(Obstacle, Oeil, Cible, ECC_Visibility, Params);
+	return !GetWorld()->LineTraceSingleByChannel(Obstacle, Oeil, Vise, ECC_Visibility, Params);
 }
 
 bool AScientifiqueInfecte::Surveiller()
@@ -1712,9 +1712,9 @@ void AInfectesChef::Tick(float DeltaSeconds)
 	Vue.Normalize();
 
 	const bool bImmeuble = FMath::FRandRange(0.f, 100.f) < Reglages.PartDevantImmeubles;
-	auto Candidats = [&](const TArray<FVector>& Liste, TArray<FVector>& Caches, TArray<FVector>& Visibles)
+	auto Candidats = [&](const TArray<FVector>& Endroits, TArray<FVector>& Caches, TArray<FVector>& Visibles)
 	{
-		for (const FVector& R : Liste)
+		for (const FVector& R : Endroits)
 		{
 			const float D = FVector::Dist2D(R, Pos);
 			if (D < Min || D > Max || FMath::Abs(R.Z - Pos.Z) > 1500.f)

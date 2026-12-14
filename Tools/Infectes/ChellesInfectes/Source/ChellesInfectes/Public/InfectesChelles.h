@@ -100,7 +100,7 @@ public:
 
 protected:
 	UFUNCTION(NetMulticast, Reliable)
-	void MulticastExplosion(FVector Lieu, APawn* Brule, float Secondes, int32 Encore);
+	void MulticastExplosion(FVector Lieu, APawn* Brulee, float Secondes, int32 Encore);
 
 private:
 	void Exploser(const FHitResult* Touche);
