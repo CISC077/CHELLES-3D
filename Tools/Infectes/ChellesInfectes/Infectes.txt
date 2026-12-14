@@ -1,0 +1,80 @@
+# ============================================================
+#  LES SCIENTIFIQUES INFECTES DE CHELLES 3D  (plugin ChellesInfectes)
+#  Modifiez une valeur avec le Bloc-notes, enregistrez, puis relancez le jeu
+#  (ou console touche ² : Chelles.InfectesInfo Relire). Pas besoin de recompiler.
+#  Les lignes qui commencent par # sont des commentaires.
+# ============================================================
+
+# Oui = les infectes existent, Non = jamais d'infectes
+Actif=Oui
+
+# ---------------- COMBIEN / OU ----------------
+# Infectes en meme temps autour des joueurs (peu = jeu fluide et serveur VPS tranquille)
+NombreInfectes=6
+# % qui rodent devant les entrees d'immeubles (le reste dans les forets)
+PourcentDevantImmeubles=50
+# % en combinaison NOIRE (le reste en combinaison JAUNE)
+PourcentNoirs=50
+# Ils apparaissent entre ces distances d'un joueur (de preference dans son dos)
+DistanceApparitionMinMetres=35
+DistanceApparitionMaxMetres=140
+# Plus loin que ca de tous les joueurs pendant 20 s : il disparait (un autre viendra plus pres)
+DistanceDisparitionMetres=260
+# Apres un infecte abattu : pas de nouveau avant X secondes
+ReapparitionSecondes=45
+# Mots reconnus dans les noms des portes / entrees
+MotsEntree=door,porte,entree,entrance,doorway,portail,lobby,hall_,digicode,interphone
+# Mots reconnus dans les noms des immeubles (les grands batiments sont aussi reconnus a leur taille)
+MotsImmeuble=building,batiment,immeuble,residence,tower,tour_,hlm,apartment,appart,house,maison,facade,flat_
+HauteurImmeubleMinMetres=6
+# Mots reconnus dans les noms des arbres (foret = au moins ArbresPourForet arbres dans 12 m)
+MotsForet=tree,arbre,pine,sapin,oak,chene,birch,bouleau,forest,foret,spruce,maple,beech,conifer,trunk,tronc
+ArbresPourForet=4
+
+# ---------------- TAILLE / VITESSE ----------------
+TailleCm=180
+VitesseMarche=120
+# Le joueur court a environ 600 : on peut les semer en courant
+VitesseCourse=520
+# Oui = animations gardees sur place (si l'infecte "recule" a chaque pas, essayez Non)
+AnimationsSurPlace=Oui
+
+# ---------------- CE QU'ILS VOIENT ----------------
+# Ils voient un joueur DEVANT eux jusqu'a cette distance (rien ne doit cacher le joueur)
+DistanceVueMetres=35
+AngleVueDegres=140
+# Plus pres que ca, ils le reperent meme de dos
+DistanceSentirMetres=6
+# Ils abandonnent si le joueur est a plus de X metres pendant 8 secondes
+DistanceAbandonMetres=90
+
+# ---------------- LES BOULES DE FEU ----------------
+# Distance de tir, et une boule toutes les X secondes
+PorteeTirMetres=30
+TirToutesLesSecondes=2.6
+# Vitesse de la boule (cm par seconde) : on peut l'esquiver
+VitesseBoule=1700
+# % de la vie du joueur par boule (34 = 3 boules et tu es mort)
+DegatsBoulePourcent=34
+# Ecart au hasard en degres (0 = tir parfait)
+PrecisionDegres=4
+# Le joueur touche brule X secondes (effet seulement)
+BruleSecondes=1.5
+
+# ---------------- LEUR VIE (comme les zombies) ----------------
+# Une balle dans la tete = mort
+TeteTue=Oui
+# Une balle dans le corps retire ce % (33.4 = 3 balles)
+DegatsCorpsPourcent=33.4
+
+# ---------------- CASQUE EN FEU ----------------
+# Taille des flammes sur le casque (0 = pas de flammes)
+TailleFeuCasque=0.55
+# Flammes coupees au-dela de X metres (fluidite)
+DistanceEffetsMetres=45
+
+# ---------------- RECOMPENSES / MESSAGES ----------------
+XPTue=60
+XPTete=90
+# Messages a l'ecran (repere, boule de feu, infecte elimine)
+Messages=Oui
