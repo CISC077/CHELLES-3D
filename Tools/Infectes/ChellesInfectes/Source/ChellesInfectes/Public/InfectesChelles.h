@@ -105,8 +105,8 @@ protected:
 private:
 	void Exploser(const FHitResult* Touche);
 
-	UPROPERTY(VisibleAnywhere)
-	USceneComponent* Racine;
+	UPROPERTY()
+	USceneComponent* Racine = nullptr;
 
 	UPROPERTY(Transient)
 	UParticleSystemComponent* Flammes = nullptr;
